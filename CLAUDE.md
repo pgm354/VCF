@@ -11,11 +11,25 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
 - Se avanza **paso a paso**: Pablo quiere entender cada paso y enseñárselo al profesor, no recibirlo todo hecho.
 - Entrega: un notebook a finales de enero de 2027.
 
+## Estado actual (actualizar al terminar cada paso)
+- **Paso 0 hecho** (2026-12-09): III reproduce la referencia del enunciado (2,4992 bpp, RMSE 14,4515 con
+  `q = 32`). Curva RD de III en `proyecto/resultados/III_mobile32.csv` y en la sección 0 de la memoria.
+- **Siguiente: paso 1**, esqueleto de `src/IPP.py` (hereda de `video_coding.CoDec`, opción `-G`, sin importar
+  `III.py`); validación: `IPP.py -G 1` da lo mismo que III.
+- El profesor dijo que IPP se basa en III "pero no lo llamamos": `IPP.py` no debe importar ni llamar a `III.py`.
+
 ## Documentación (mantener al día al terminar cada paso o sesión)
+- **Al terminar cada paso**: actualizar "Estado actual" de este fichero, el diario y la memoria, y hacer commit
+  y `git push origin ipp`. Pablo alterna entre equipos y el Claude del otro equipo solo sabe lo que está en git.
 - `notebooks/memoria_IPP.ipynb`: memoria de entrega. Cada paso rellena su sección con explicación,
-  código ejecutable y resultados.
+  código ejecutable y resultados. Se ejecuta con
+  `python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=vcf memoria_IPP.ipynb`
+  desde `notebooks/`. Las figuras con fotos se muestran en JPEG para que el notebook no crezca.
 - `proyecto/DIARIO.md`: una entrada por sesión (fecha, hecho, decisiones, problemas, dudas, siguiente paso).
   Leerlo al empezar para saber por dónde va el proyecto.
+- `proyecto/rd.py`: prepara la secuencia (`prepare_sequence`) y saca curvas RD de cualquier códec de vídeo de VCF
+  (`rd_curve("III.py" | "IPP.py", ...)`). Los ficheros de trabajo van a `../trabajo` (fuera del repo) y los
+  CSV de resultados a `proyecto/resultados/`.
 
 ## Ramas y sincronización entre equipos
 - Se trabaja en la rama `ipp`. `main` es una copia limpia del profesor (remoto `upstream`, solo lectura).

@@ -71,5 +71,30 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
 - ffmpeg no aparece en la terminal donde se ejecuta el script (winget cambia el PATH): hay que abrir una
   terminal nueva, y lo mismo para Jupyter o VS Code si estaban abiertos.
 
+---
+
+## 2026-12-09 · Paso 0: III como referencia
+
+**Hecho**
+- *mobile* descargado y sus 32 primeros frames extraídos con ffmpeg en `../trabajo/mobile32` (fuera del repo).
+- III con la cadena por defecto (2D-DCT 8×8, YCoCg, deadzone `q = 32`, TIFF): **2,4992 bpp y RMSE 14,4515**,
+  igual que el enunciado (2,50 / 14,45). Codificar tarda unos 4 s y decodificar 2,5 s.
+- Curva RD de III con `q` = 8, 12, 16, 24, 32, 48, 64, 96, 128: de 6,24 bpp (RMSE 5,3) a 0,55 bpp (RMSE 33,6).
+  Guardada en `proyecto/resultados/III_mobile32.csv`.
+- `proyecto/rd.py`: módulo reutilizable para preparar secuencias y sacar curvas RD (servirá para IPP).
+- Sección 0 de la memoria: explicación de III, comprobación de la referencia, curva RD y comparación visual
+  (original, `q = 32` y `q = 128`, donde ya se ven los bloques 8×8).
+
+**Qué he aprendido**
+- III comprime cada frame por separado: todos ocupan unos 31,5 KB con `q = 32`, aunque se parezcan al anterior.
+  Ese es el margen que tiene que aprovechar IPP.
+- Tasa = bytes de todos los ficheros × 8 / (frames × alto × ancho). RMSE sobre todas las muestras de la secuencia.
+- Las rutas `/tmp` del enunciado no hacen falta: se pasan `-o`, `-e` y `-d` sin tocar el código.
+- Los mensajes `(INFO)` de VCF salen por stderr y PowerShell los pinta en rojo, pero no son errores.
+
+**Decisiones**
+- El profesor aclaró que IPP se basa en III "pero no lo llamamos": `IPP.py` no importará `III.py`; heredará de
+  `video_coding.CoDec` y usará los códecs 2D, como hace III.
+
 **Siguiente paso**
-- Paso 0: ejecutar III con *mobile* (32 frames) y obtener su curva tasa-distorsión.
+- Paso 1: esqueleto de `src/IPP.py` con la opción `-G`; validar que `IPP.py -G 1` da lo mismo que III.
