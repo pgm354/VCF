@@ -52,3 +52,24 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
 
 **Siguiente paso**
 - Paso 0: ejecutar III con *mobile* (32 frames) y obtener su curva tasa-distorsión.
+
+---
+
+## 2026-12-09 · Preparación del PC de sobremesa
+
+**Hecho**
+- Clave SSH ed25519 propia para este PC (no se copia la del portátil), subida a GitHub.
+- Fork clonado en la rama `ipp` y `proyecto/setup_windows.ps1` ejecutado sin errores: entorno `envs/VCF`,
+  kernel "Python (VCF)", ffmpeg 9.1, optipng 7.9.1, `.vscode/settings.json` y remoto `upstream` solo lectura.
+- Verificado: se importan numpy, cv2, skimage y av; ffmpeg responde; un notebook de prueba se ejecuta con el
+  kernel "Python (VCF)" desde un JupyterLab lanzado con `python -m jupyterlab`.
+
+**Diferencias con el portátil**
+- Python del sistema 3.13 (en el portátil, 3.11). Todas las dependencias tienen wheels para 3.13.
+- Smart App Control está desactivado en este PC: no hubo ningún bloqueo. Se mantiene `av==17.0.0` para que
+  los dos equipos usen la misma versión (pip instala primero av 19 y el script la baja a 17).
+- ffmpeg no aparece en la terminal donde se ejecuta el script (winget cambia el PATH): hay que abrir una
+  terminal nueva, y lo mismo para Jupyter o VS Code si estaban abiertos.
+
+**Siguiente paso**
+- Paso 0: ejecutar III con *mobile* (32 frames) y obtener su curva tasa-distorsión.
