@@ -19,9 +19,9 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
 - El profesor dijo que IPP se basa en III "pero no lo llamamos": `IPP.py` no debe importar ni llamar a `III.py`.
 - **2026-12-10: reunión con el profesor.** Pablo le explica el paso 0 y el plan de 8 pasos para que lo valide.
   No empezar el paso 1 hasta conocer su opinión; preguntar a Pablo qué le dijo y anotarlo en el diario.
-- La memoria se ha ejecutado entera desde cero en el sobremesa (descarga y extracción incluidas, unos 50 s).
-  Falta probarla en el portátil, donde Smart App Control podría bloquear ffmpeg. Las celdas dependen de las
-  anteriores: ejecutar en orden desde arriba (Run All).
+- La memoria se ejecuta entera desde cero en los dos equipos (sobremesa unos 50 s, portátil unos 105 s) sin
+  errores y con los mismos resultados; Smart App Control del portátil no bloquea nada. Las celdas dependen de
+  las anteriores: ejecutar en orden desde arriba (Run All).
 - Al hacer push, GitHub muestra en el repo del profesor el aviso "pgm354:ipp had recent pushes · Compare & pull
   request". Solo lo ve Pablo; no hay que pulsarlo (nunca se abren pull requests al repo del profesor).
 

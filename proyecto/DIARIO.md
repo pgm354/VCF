@@ -98,3 +98,11 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
 
 **Siguiente paso**
 - Paso 1: esqueleto de `src/IPP.py` con la opción `-G`; validar que `IPP.py -G 1` da lo mismo que III.
+
+---
+
+## Portátil al día
+
+- Traídos los commits del sobremesa (paso 0). La memoria se ejecuta entera en el portátil sin errores
+  (unos 105 s) y da los mismos resultados: 2,4992 bpp y RMSE 14,4515 con `q = 32`. Smart App Control no
+  bloquea ffmpeg ni ninguna otra parte.
