@@ -187,3 +187,21 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
 
 **Siguiente paso**
 - Punto 4: decidir cómo probar en Linux (WSL y/o Colab).
+
+---
+
+## 2026-12-14 · Punto 4: prueba en Linux con Google Colab
+
+**Hecho**
+- `IPP.ipynb` abierto en Colab directamente desde el fork
+  (`colab.research.google.com/github/pgm354/VCF/blob/ipp/notebooks/IPP.ipynb`) y ejecutado entero (Run All):
+  sin errores, en 1–2 minutos. Descargó el VCF del profesor, instaló los requisitos y coincidió con la
+  referencia (2,50 bpp, RMSE 14,45).
+
+**Decisiones**
+- Las pruebas en Linux se hacen con Colab en vez de WSL (no hace falta instalar nada en el PC).
+- Qué demuestra: que funciona en Linux, suelto y en un entorno limpio, como lo ejecutará el profesor. No
+  garantiza sus versiones exactas de Python y paquetes.
+
+**Siguiente paso**
+- Punto 5: paso 1, esqueleto de `IPP.py` dentro del notebook.

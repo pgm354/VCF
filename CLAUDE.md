@@ -48,7 +48,8 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
    `rd_curve` dentro del notebook (`rd.py` borrado); frames con PyAV (idénticos píxel a píxel a ffmpeg);
    ficheros en `/tmp`; kernel `python3` como los notebooks del profesor. Probado en Windows dentro del repo y
    suelto (descargando VCF). Sin probar aún: Linux y la instalación automática de requisitos.
-4. [ ] Probar en Linux con **Google Colab** (Pablo prefiere no instalar WSL). Lo ejecuta Pablo abriendo
+4. [x] Probado en Linux con **Google Colab** (2026-12-14): Run All sin errores en 1–2 min, descargando VCF e
+   instalando requisitos, y coincide con la referencia. Pablo prefiere no instalar WSL. Para repetirlo, abrir
    https://colab.research.google.com/github/pgm354/VCF/blob/ipp/notebooks/IPP.ipynb y Entorno de ejecución →
    Ejecutar todas; el notebook está suelto allí, así que descarga el VCF del profesor e instala requisitos.
 5. [ ] Paso 1 en el notebook: `IPP.py` en celdas `%%writefile` (hereda de `video_coding.CoDec`, mismas opciones
