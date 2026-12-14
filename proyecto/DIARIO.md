@@ -205,3 +205,31 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
 
 **Siguiente paso**
 - Punto 5: paso 1, esqueleto de `IPP.py` dentro del notebook.
+
+---
+
+## 2026-12-14 · Paso 1: esqueleto de IPP.py
+
+**Hecho**
+- `IPP.py` escrito dentro del notebook (sección 1) en cuatro trozos `%%writefile`, cada uno explicado:
+  cabecera y opciones, carga del códec 2D, codificador y decodificador. Al ejecutar el notebook se genera
+  `src/IPP.py`, que se guarda en el fork como copia de respaldo.
+- `IPP.CoDec` hereda de `video_coding.CoDec` y usa el códec 2D elegido con `-T`; no importa ni llama a III.
+- Opciones: `-T`, `-N` (32) y la nueva `-G` (tamaño del GOP, 16 por defecto), en el codificador y en el
+  decodificador. El frame `i` es I si `i % G == 0`; los P todavía se codifican como I.
+- El manifest `<-e>_IPP.txt` guarda `GOP_size` y `frame_types` (por ejemplo `IPPPPPPPPPPPPPPPIPPP...`).
+
+**Validación**
+- `IPP.py encode -h` muestra las opciones de IPP y las de toda la cadena 2D (también con otras cadenas).
+- Con `q = 32`, `-G 1` y `-G 16` generan los mismos 64 ficheros comprimidos (byte a byte), los mismos 32 frames
+  (píxel a píxel) y el mismo BPP y RMSE que III (2,4992 / 14,4515).
+- Comprobado también con otra cadena (`-T 2D-DWT -l 3 -c PNG -q 48`): 320 ficheros idénticos a los de III.
+
+**Qué he aprendido**
+- Cómo arranca un códec de VCF: cada módulo añade sus opciones al importarse; `main.main()` crea el `CoDec`,
+  llama a `encode()` o `decode()` y luego a `bye()`, que calcula BPP y RMSE.
+- Por qué `-h` muestra todas las opciones: la ayuda se procesa cuando ya están importados todos los módulos.
+
+**Siguiente paso**
+- Repetir la prueba en Colab con el paso 1. Después, paso 2: frames P con el residuo respecto al frame anterior
+  reconstruido (bucle cerrado) y residuos con signo.

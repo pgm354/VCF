@@ -34,6 +34,12 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
 ## Estado actual (actualizar al terminar cada paso)
 - **Paso 0 hecho** (2026-12-09): III reproduce la referencia del enunciado (2,4992 bpp, RMSE 14,4515 con
   `q = 32`). Curva RD en la sección 0 de la memoria. Verificado en los dos equipos (Windows).
+- **Paso 1 hecho** (2026-12-14): `IPP.py` escrito en 4 trozos `%%writefile` en la sección 1 del notebook
+  (copia en `src/IPP.py`). Opciones `-T`, `-N`, `-G` (por defecto 16) en encode y decode; el manifest
+  `<-e>_IPP.txt` guarda `GOP_size` y `frame_types` (`IPPP...`). Los P aún se codifican como I. Con `-G 1` y
+  `-G 16` da los mismos ficheros, frames, BPP y RMSE que III (también con `-T 2D-DWT -l 3 -c PNG -q 48`).
+- **Siguiente: paso 2**, frames P con el residuo respecto al frame anterior reconstruido (bucle cerrado) y
+  residuos con signo (interfaz en memoria o imagen de 16 bits con offset; probar las dos).
 - IPP se basa en III "pero no lo llamamos": `IPP.py` no debe importar ni llamar a `III.py`.
 - Las celdas de la memoria dependen de las anteriores: ejecutar en orden desde arriba (Run All).
 
@@ -52,11 +58,12 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
    instalando requisitos, y coincide con la referencia. Pablo prefiere no instalar WSL. Para repetirlo, abrir
    https://colab.research.google.com/github/pgm354/VCF/blob/ipp/notebooks/IPP.ipynb y Entorno de ejecución →
    Ejecutar todas; el notebook está suelto allí, así que descarga el VCF del profesor e instala requisitos.
-5. [ ] Paso 1 en el notebook: `IPP.py` en celdas `%%writefile` (hereda de `video_coding.CoDec`, mismas opciones
-   que III, nueva `-G`; en este paso los P se codifican como I). Explicar cada trozo.
-6. [ ] Validar: `IPP.py -G 1` (y cualquier `-G` en este paso) da los mismos ficheros, BPP y RMSE que III;
-   `IPP.py encode -h` muestra todas las opciones.
-7. [ ] Copia `src/IPP.py` en el fork, sección 1 de la memoria, diario, este fichero, commit y push.
+5. [x] Paso 1 en el notebook: `IPP.py` en celdas `%%writefile`, explicado por trozos.
+6. [x] Validado: `-G 1` y `-G 16` igual que III; `IPP.py encode -h` muestra todas las opciones.
+7. [x] Copia `src/IPP.py`, sección 1, diario, este fichero, commit y push. Pendiente: que Pablo lo repita en
+   Colab con el paso 1 incluido.
+- **Cómo editar `IPP.py`**: cambiar las celdas `%%writefile` del notebook (nunca solo `src/IPP.py`) y ejecutar el
+  notebook para regenerar la copia antes de hacer commit.
 - Al hacer push, GitHub muestra en el repo del profesor el aviso "pgm354:ipp had recent pushes · Compare & pull
   request". Solo lo ve Pablo; no hay que pulsarlo (nunca se abren pull requests al repo del profesor).
 
