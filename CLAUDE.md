@@ -42,7 +42,7 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
    dando 2,4992 / 14,4515. Instalado `jupyterlab_rise` (presentaciones RISE en JupyterLab, lo pidió el
    profesor; ya está en `setup_windows.ps1`). **En el portátil**: `git pull` y
    `..\envs\VCF\Scripts\python.exe -m pip install jupyterlab_rise`.
-2. [ ] Renombrar `notebooks/memoria_IPP.ipynb` a `notebooks/IPP.ipynb` (y actualizar referencias).
+2. [x] Renombrar `notebooks/memoria_IPP.ipynb` a `notebooks/IPP.ipynb` (2026-12-14).
 3. [ ] Notebook portable (Linux primero):
    - Celda de arranque en Python: usar `../src` si existe; si no, descargar el zip del VCF del profesor
      (urllib + zipfile) e instalar requisitos con `sys.executable -m pip` (como `download_VCF.ipynb`).
@@ -63,9 +63,9 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
 ## Documentación (mantener al día al terminar cada paso o sesión)
 - **Al terminar cada paso**: actualizar "Estado actual" de este fichero, el diario y la memoria, y hacer commit
   y `git push origin ipp`. Pablo alterna entre equipos y el Claude del otro equipo solo sabe lo que está en git.
-- `notebooks/memoria_IPP.ipynb`: memoria de entrega. Cada paso rellena su sección con explicación,
-  código ejecutable y resultados. Se ejecuta con
-  `python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=vcf memoria_IPP.ipynb`
+- `notebooks/IPP.ipynb` (antes `memoria_IPP.ipynb`): memoria de entrega. Cada paso rellena su sección con
+  explicación, código ejecutable y resultados. Se ejecuta con
+  `python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=vcf IPP.ipynb`
   desde `notebooks/`. Las figuras con fotos se muestran en JPEG para que el notebook no crezca.
 - `proyecto/DIARIO.md`: una entrada por sesión (fecha, hecho, decisiones, problemas, dudas, siguiente paso).
   Leerlo al empezar para saber por dónde va el proyecto.

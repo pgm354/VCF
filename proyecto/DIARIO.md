@@ -1,7 +1,7 @@
 # Diario de desarrollo del proyecto IPP
 
 Registro informal de cada sesión de trabajo: qué se hizo, qué se decidió y por qué, qué falló y qué dudas
-quedan para el profesor. Sirve de base para la memoria final (`notebooks/memoria_IPP.ipynb`) y la presentación.
+quedan para el profesor. Sirve de base para la memoria final (`notebooks/IPP.ipynb`) y la presentación.
 
 Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · siguiente paso.
 
