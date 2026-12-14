@@ -43,13 +43,11 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
    profesor; ya está en `setup_windows.ps1`). **En el portátil**: `git pull` y
    `..\envs\VCF\Scripts\python.exe -m pip install jupyterlab_rise`.
 2. [x] Renombrar `notebooks/memoria_IPP.ipynb` a `notebooks/IPP.ipynb` (2026-12-14).
-3. [ ] Notebook portable (Linux primero):
-   - Celda de arranque en Python: usar `../src` si existe; si no, descargar el zip del VCF del profesor
-     (urllib + zipfile) e instalar requisitos con `sys.executable -m pip` (como `download_VCF.ipynb`).
-   - Meter las funciones de `proyecto/rd.py` en el notebook y borrar `rd.py` (el notebook no puede depender
-     del fork).
-   - Extraer frames con PyAV (`av`) en vez de ffmpeg y comprobar que salen los mismos píxeles y resultados.
-   - Ficheros en `/tmp` con las rutas por defecto de VCF.
+3. [x] Notebook portable (2026-12-14). Celda de arranque en Python (usa `../src` o descarga el zip del VCF del
+   profesor en `~/VCF` / `$VCF_DIR` e instala requisitos si faltan); funciones `prepare_sequence`, `run_codec` y
+   `rd_curve` dentro del notebook (`rd.py` borrado); frames con PyAV (idénticos píxel a píxel a ffmpeg);
+   ficheros en `/tmp`; kernel `python3` como los notebooks del profesor. Probado en Windows dentro del repo y
+   suelto (descargando VCF). Sin probar aún: Linux y la instalación automática de requisitos.
 4. [ ] Probar en Linux. Pendiente de decidir: WSL (no instalado en el sobremesa: `wsl --install`, aviso de
    administrador y reinicio) y/o Google Colab. Pablo: "probablemente las dos, si WSL no es mucho lío".
 5. [ ] Paso 1 en el notebook: `IPP.py` en celdas `%%writefile` (hereda de `video_coding.CoDec`, mismas opciones
@@ -65,13 +63,12 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
   y `git push origin ipp`. Pablo alterna entre equipos y el Claude del otro equipo solo sabe lo que está en git.
 - `notebooks/IPP.ipynb` (antes `memoria_IPP.ipynb`): memoria de entrega. Cada paso rellena su sección con
   explicación, código ejecutable y resultados. Se ejecuta con
-  `python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=vcf IPP.ipynb`
-  desde `notebooks/`. Las figuras con fotos se muestran en JPEG para que el notebook no crezca.
+  `python -m jupyter nbconvert --to notebook --execute --inplace IPP.ipynb` desde `notebooks/`, con el Python
+  del entorno (su kernel `python3` es el del entorno). Las figuras con fotos se muestran en JPEG para que el
+  notebook no crezca. Todo en Python: nada de `!`, `%%bash` ni comandos del sistema. Trabaja en `/tmp`.
+  Para probarlo suelto: copiarlo a otra carpeta y ejecutarlo con `VCF_DIR` apuntando a una carpeta nueva.
 - `proyecto/DIARIO.md`: una entrada por sesión (fecha, hecho, decisiones, problemas, dudas, siguiente paso).
   Leerlo al empezar para saber por dónde va el proyecto.
-- `proyecto/rd.py`: prepara la secuencia (`prepare_sequence`) y saca curvas RD de cualquier códec de vídeo de VCF
-  (`rd_curve("III.py" | "IPP.py", ...)`). Los ficheros de trabajo van a `../trabajo` (fuera del repo) y los
-  CSV de resultados a `proyecto/resultados/`. **Se va a meter en el notebook** (punto 3 de la checklist).
 
 ## Ramas y sincronización entre equipos
 - Se trabaja en la rama `ipp`. `main` es una copia limpia del profesor (remoto `upstream`, solo lectura).

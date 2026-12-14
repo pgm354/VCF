@@ -164,3 +164,26 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
 
 **Siguiente paso**
 - Punto 2 de la checklist: renombrar la memoria a `IPP.ipynb`.
+
+---
+
+## 2026-12-14 · Puntos 2 y 3: IPP.ipynb portable
+
+**Hecho**
+- Memoria renombrada a `notebooks/IPP.ipynb`.
+- El notebook funciona sin comandos del sistema (ni `!`, ni `%%bash`), para que corra igual en Linux y Windows:
+  - Arranque: usa `../src` si está dentro de una copia de VCF; si está suelto, descarga el zip del repositorio
+    del profesor en `~/VCF` (o `$VCF_DIR`) con `urllib` y `zipfile`, e instala los requisitos si faltan.
+  - Las funciones de `proyecto/rd.py` están ahora dentro del notebook (`prepare_sequence`, `run_codec`,
+    `rd_curve`) y `rd.py` se ha borrado: el notebook no depende del fork.
+  - Frames extraídos con PyAV en vez de ffmpeg: comprobado que los 32 frames son idénticos píxel a píxel.
+  - Ficheros en `/tmp`, como los notebooks del profesor (en Windows, `C:\tmp`).
+  - Kernel `python3` (el estándar, como los notebooks del profesor) en vez de "Python (VCF)", que solo existe
+    en mis equipos.
+- Probado en Windows dentro del repo (60 s) y suelto, descargando VCF (56 s): 2,4992 bpp y RMSE 14,4515.
+
+**Pendiente**
+- Probarlo en Linux (punto 4) y la instalación automática de requisitos en un entorno sin ellos.
+
+**Siguiente paso**
+- Punto 4: decidir cómo probar en Linux (WSL y/o Colab).
