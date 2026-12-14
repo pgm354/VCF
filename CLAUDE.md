@@ -8,6 +8,9 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
   que extiende III (frames I/P, GOP `-G`, block matching `-M`/`-S`, bucle cerrado, optimización `J = R + λ·D`)
   y que debe mejorar las curvas tasa-distorsión de III.
 - Plan en 8 pasos: `proyecto/Plan_proyecto_IPP.pdf` (generado con `proyecto/make_plan_pdf.py`).
+- Explicación para Pablo con comparaciones futboleras (lo hecho y los pasos futuros):
+  `proyecto/Explicacion_proyecto.pdf`, generado con `proyecto/make_explicacion_pdf.py` (necesita `reportlab`;
+  usa los frames de `/tmp` si existen). Actualizarlo cuando avancen los pasos, si Pablo lo pide.
 - Se avanza **paso a paso**: Pablo quiere entender cada paso y enseñárselo al profesor, no recibirlo todo hecho.
 - **Entrega: el notebook `notebooks/IPP.ipynb`** el día del examen (primera semana de febrero de 2027). No hay
   presentación aparte ni extensión mínima o máxima: "la que necesitemos", explicando bien las cosas.

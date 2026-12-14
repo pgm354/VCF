@@ -235,3 +235,13 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
   reconstruido (bucle cerrado) y residuos con signo.
 - **Colab (Linux):** el notebook con el paso 1 se ejecuta entero y da los mismos resultados que en Windows
   (-G 1 y -G 16 idénticos a III).
+
+---
+
+## 2026-12-14 · PDF explicativo del proyecto
+
+- Nuevo `proyecto/Explicacion_proyecto.pdf` (11 páginas, generado con `proyecto/make_explicacion_pdf.py`):
+  explica con comparaciones futboleras qué es IPP, cómo se mide (BPP, RMSE, q, J), las redundancias, la cadena 2D,
+  el repositorio, los pasos 0 y 1, el bucle cerrado y los pasos 2 a 7, con un glosario al final.
+  No sustituye al plan ni al guion de la reunión.
+- En el sobremesa se ha instalado `reportlab` en el entorno (hacía falta para generar los PDF).
