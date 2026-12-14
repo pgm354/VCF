@@ -233,3 +233,5 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
 **Siguiente paso**
 - Repetir la prueba en Colab con el paso 1. Después, paso 2: frames P con el residuo respecto al frame anterior
   reconstruido (bucle cerrado) y residuos con signo.
+- **Colab (Linux):** el notebook con el paso 1 se ejecuta entero y da los mismos resultados que en Windows
+  (-G 1 y -G 16 idénticos a III).

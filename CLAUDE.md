@@ -60,8 +60,8 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
    Ejecutar todas; el notebook está suelto allí, así que descarga el VCF del profesor e instala requisitos.
 5. [x] Paso 1 en el notebook: `IPP.py` en celdas `%%writefile`, explicado por trozos.
 6. [x] Validado: `-G 1` y `-G 16` igual que III; `IPP.py encode -h` muestra todas las opciones.
-7. [x] Copia `src/IPP.py`, sección 1, diario, este fichero, commit y push. Pendiente: que Pablo lo repita en
-   Colab con el paso 1 incluido.
+7. [x] Copia `src/IPP.py`, sección 1, diario, este fichero, commit y push. Probado también en Colab (Linux)
+   con el paso 1: mismos resultados que en Windows.
 - **Cómo editar `IPP.py`**: cambiar las celdas `%%writefile` del notebook (nunca solo `src/IPP.py`) y ejecutar el
   notebook para regenerar la copia antes de hacer commit.
 - Al hacer push, GitHub muestra en el repo del profesor el aviso "pgm354:ipp had recent pushes · Compare & pull
