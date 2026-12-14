@@ -142,3 +142,25 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
 **Siguiente paso**
 - Checklist hasta terminar el paso 1 en `CLAUDE.md`: sincronizar, renombrar a `IPP.ipynb`, hacer el notebook
   portable (Linux primero), probarlo en Linux y después el esqueleto de `IPP.py` dentro del notebook.
+
+---
+
+## 2026-12-14 · Sincronización con el repositorio del profesor
+
+**Hecho**
+- Aviso del profesor en el aula virtual: sincronizar por un bug de `src/III.py` (número de imágenes por defecto)
+  y por el nuevo `notebooks/III.ipynb`, que enseña a hacer presentaciones con RISE en JupyterLab.
+- `main` del fork actualizado al del profesor (`2203170`) y fusionado en `ipp` sin conflictos. Cambios: III
+  codifica 32 frames por defecto (`-N`), `video_coding.N_FRAMES = 32`, nuevo `src/sequence_to_video.py`,
+  `III.ipynb` como presentación, README y TODO revisados.
+- Instalado `jupyterlab_rise` 0.43.1 (la versión de RISE para JupyterLab 4) y añadido a `setup_windows.ps1`.
+- La memoria se ejecuta igual con el III nuevo: 2,4992 bpp y RMSE 14,4515 con `q = 32`.
+
+**Observaciones**
+- El profesor dice que el paquete nuevo está en `requirements.txt`, pero en su repositorio todavía no aparece.
+  Para JupyterLab el paquete es `jupyterlab_rise` (`RISE` a secas es para el Notebook clásico).
+- RISE en JupyterLab: el tipo de diapositiva de cada celda (Slide, Sub-slide, Fragment, Skip, Notes) se pone en
+  el inspector de propiedades y la presentación se lanza con Ctrl+R. Puede servir para enseñar el proyecto.
+
+**Siguiente paso**
+- Punto 2 de la checklist: renombrar la memoria a `IPP.ipynb`.

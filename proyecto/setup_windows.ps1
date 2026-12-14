@@ -28,8 +28,8 @@ if (-not (Test-Path $py)) {
 Step "Instalando requirements.txt"
 & $py -m pip install --upgrade pip -q
 & $py -m pip install -r (Join-Path $repo "requirements.txt")
-Step "Fijando av 17.0.0 (la 18 la bloquea Smart App Control) e instalando JupyterLab"
-& $py -m pip install "av==17.0.0" jupyterlab ipykernel -q
+Step "Fijando av 17.0.0 (la 18 la bloquea Smart App Control) e instalando JupyterLab y RISE"
+& $py -m pip install "av==17.0.0" jupyterlab ipykernel jupyterlab_rise -q
 
 # 4. Kernel de Jupyter "Python (VCF)" dentro del entorno
 Step "Registrando el kernel Python (VCF)"

@@ -38,8 +38,10 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
 - Las celdas de la memoria dependen de las anteriores: ejecutar en orden desde arriba (Run All).
 
 ### Checklist hasta terminar el paso 1 (marcar al hacer cada punto)
-1. [ ] Traer los cambios del profesor (`upstream/main`: III con `-N` 32 por defecto, `sequence_to_video.py`,
-   `III.ipynb`) a `main` y fusionarlos en `ipp`; comprobar que III sigue dando 2,4992 / 14,4515.
+1. [x] Traer los cambios del profesor a `main` y fusionarlos en `ipp` (2026-12-14, hasta `2203170`). III sigue
+   dando 2,4992 / 14,4515. Instalado `jupyterlab_rise` (presentaciones RISE en JupyterLab, lo pidió el
+   profesor; ya está en `setup_windows.ps1`). **En el portátil**: `git pull` y
+   `..\envs\VCF\Scripts\python.exe -m pip install jupyterlab_rise`.
 2. [ ] Renombrar `notebooks/memoria_IPP.ipynb` a `notebooks/IPP.ipynb` (y actualizar referencias).
 3. [ ] Notebook portable (Linux primero):
    - Celda de arranque en Python: usar `../src` si existe; si no, descargar el zip del VCF del profesor
