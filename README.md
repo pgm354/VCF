@@ -5,7 +5,7 @@ A programming environment to test and develop image and video compression algori
 
 | Stage | Flag | Options (`*` = default) |
 | :--- | :---: | :--- |
-| **temporal transforms** | | [III](https://github.com/Sistemas-Multimedia/VCF/blob/main/notebooks/III.ipynb) `[T,N]`, IPP, IBP, MCTF |
+| **temporal transforms** | | [III](https://github.com/Sistemas-Multimedia/VCF/blob/main/notebooks/III.ipynb) `[N]`, IPP `[N,G,M,S,...]`, IBP, MCTF |
 | **spatial transforms** | `-T` | [2D-DCT*](https://github.com/Sistemas-Multimedia/VCF/blob/main/notebooks/2D-DCT.ipynb) `[B,p,L,x]`, [2D-DWT](https://github.com/Sistemas-Multimedia/VCF/blob/main/notebooks/2D-DWT.ipynb) `[l,w]`, [2D-KLT](https://github.com/Sistemas-Multimedia/VCF/blob/main/notebooks/2D-KLT.ipynb) `[B,x]`, [2D-MDCT](https://github.com/Sistemas-Multimedia/VCF/blob/main/notebooks/2D-MDCT.ipynb) `[B,x]`, [2D-LBT](https://github.com/Sistemas-Multimedia/VCF/blob/main/notebooks/2D-LBT.ipynb), [no_spatial_transform](https://github.com/Sistemas-Multimedia/VCF/blob/main/notebooks/no_spatial_transform.ipynb) |
 | **color transforms** | `-t` | [YCoCg*](https://github.com/Sistemas-Multimedia/VCF/blob/main/notebooks/YCoCg.ipynb), [YCrCb](https://github.com/Sistemas-Multimedia/VCF/blob/main/notebooks/YCrCb.ipynb), [color-DCT](https://github.com/Sistemas-Multimedia/VCF/blob/main/notebooks/color-DCT.ipynb), [no_color_transform](https://github.com/Sistemas-Multimedia/VCF/blob/main/notebooks/no_color_transform.ipynb) |
 | **quantizers** | `-a` | [deadzone*](https://github.com/Sistemas-Multimedia/VCF/blob/main/notebooks/deadzone.ipynb) `[q]`, [LloydMax](https://github.com/Sistemas-Multimedia/VCF/blob/main/notebooks/LloydMax.ipynb) `[q,m,n]`, [VQ](https://github.com/Sistemas-Multimedia/VCF/blob/main/notebooks/VQ.ipynb) `[q,b]`, [color-VQ](https://github.com/Sistemas-Multimedia/VCF/blob/main/notebooks/color-VQ.ipynb) `[q]` |
@@ -32,10 +32,10 @@ A programming environment to test and develop image and video compression algori
 
 ### Video coding
 
-III encodes each image of a sequence of PNG images (`/tmp/original_0000.png`, `/tmp/original_0001.png`, ...) independently with the selected 2D image codec. First, download a video and extract its first 10 frames:
+III encodes each image of a sequence of PNG images (`/tmp/original_0000.png`, `/tmp/original_0001.png`, ...) independently with the selected 2D image codec. First, download a video and extract its first 32 frames:
 
       wget http://www.hpca.ual.es/~vruiz/videos/mobile_352x288x30x420x300.mp4 -P /tmp/
-      ffmpeg -i /tmp/mobile_352x288x30x420x300.mp4 -frames:v 10 -start_number 0 /tmp/original_%04d.png
+      ffmpeg -i /tmp/mobile_352x288x30x420x300.mp4 -frames:v 32 -start_number 0 /tmp/original_%04d.png
       cd src
 
 Using the default pipeline (2D-DCT, YCoCg, deadzone and TIFF):
@@ -67,5 +67,5 @@ Using the 2D-DWT with YCrCb, color vector quantization (16 clusters per subband)
       ls /tmp/encoded_0000_*            # One .png and one codebook (_centroids.npz) per subband and frame
       ffplay -loop 0 /tmp/decoded_%04d.png
 
-By default all the images of the sequence are encoded (`-N` limits the number). The decoder must use the same parameters as the encoder. The input images are read from `/tmp/original_NNNN.png` (`-o` changes the prefix), encoded frames are written to `/tmp/encoded_NNNN*` (`-e`) and decoded frames to `/tmp/decoded_NNNN.png` (`-d`).
+By default the first 32 images of the sequence are encoded (`-N` changes the number; if the sequence has fewer images, all of them are encoded). The decoder must use the same parameters as the encoder. The input images are read from `/tmp/original_NNNN.png` (`-o` changes the prefix), encoded frames are written to `/tmp/encoded_NNNN*` (`-e`) and decoded frames to `/tmp/decoded_NNNN.png` (`-d`).
 
