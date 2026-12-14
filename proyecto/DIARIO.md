@@ -106,3 +106,39 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
 - Traídos los commits del sobremesa (paso 0). La memoria se ejecuta entera en el portátil sin errores
   (unos 105 s) y da los mismos resultados: 2,4992 bpp y RMSE 14,4515 con `q = 32`. Smart App Control no
   bloquea ffmpeg ni ninguna otra parte.
+
+---
+
+## 2026-12-14 · Reunión con el profesor (10/12) y decisiones
+
+**Lo que dijo el profesor**
+- Plan: el orden y la distribución de los pasos están bien; separarlos permite ver cuánto se gana en cada uno.
+- Memoria: el propio notebook, sin presentación aparte. Sin extensión mínima ni máxima: "la que necesitemos",
+  explicando bien las cosas.
+- Nombre: `IPP.ipynb`. El código de `IPP.py` va dentro del notebook (o descargado desde él). Si el notebook
+  llama a un `IPP.py` que no contiene entero, hay que entregarlo también.
+- Entrega: el día del examen (primera semana de febrero, por confirmar).
+- **Tiene que poder ejecutarlo en Linux**: no vale un notebook que solo funcione en Windows.
+- Parámetros: los de III más los nuevos (`N`, `G`, `M`, `S`...), según el README actualizado. Las letras no
+  pueden coincidir con las de las capas inferiores (módulos 2D).
+- Residuos con signo (paso 2): le da igual interfaz en memoria o imagen de 16 bits con offset; mejor la que
+  ahorre memoria, o probar las dos y quedarnos con la que vaya mejor.
+- Secuencias: en principio solo *mobile*; si encontramos otras, podemos probarlas.
+
+**Decisiones**
+- Todo el notebook en Python (sin `%%bash`, `wget`, `ls`...), para que funcione igual en Linux y en Windows sin
+  preguntar el sistema operativo.
+- El notebook no dependerá del fork: si no está dentro de una copia de VCF, descarga el VCF del profesor.
+- `IPP.py` se escribe desde el notebook con celdas `%%writefile`, por trozos y explicado. Se guarda también una
+  copia `src/IPP.py` en el fork como respaldo.
+- Ficheros de trabajo en `/tmp`, como en el README y los notebooks del profesor (en Windows, `C:\tmp`).
+- Prueba en Linux: por decidir entre WSL (no instalado en el sobremesa) y Google Colab; probablemente las dos.
+- Letras libres para IPP: `G`, `M`, `S` (y otras como `R` o `P` para λ y la precisión de los vectores).
+
+**Cambios del profesor desde la última sincronización**
+- III codifica 32 frames por defecto (`-N`), nuevo `sequence_to_video.py` (usa PyAV, sin ffmpeg), `III.ipynb`
+  y README actualizados. Hay que traerlos a `main` y a `ipp`.
+
+**Siguiente paso**
+- Checklist hasta terminar el paso 1 en `CLAUDE.md`: sincronizar, renombrar a `IPP.ipynb`, hacer el notebook
+  portable (Linux primero), probarlo en Linux y después el esqueleto de `IPP.py` dentro del notebook.

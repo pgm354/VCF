@@ -9,19 +9,52 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
   y que debe mejorar las curvas tasa-distorsión de III.
 - Plan en 8 pasos: `proyecto/Plan_proyecto_IPP.pdf` (generado con `proyecto/make_plan_pdf.py`).
 - Se avanza **paso a paso**: Pablo quiere entender cada paso y enseñárselo al profesor, no recibirlo todo hecho.
-- Entrega: un notebook a finales de enero de 2027.
+- **Entrega: el notebook `notebooks/IPP.ipynb`** el día del examen (primera semana de febrero de 2027). No hay
+  presentación aparte ni extensión mínima o máxima: "la que necesitemos", explicando bien las cosas.
+
+## Requisitos del profesor (reunión del 2026-12-10, detalle en el diario)
+- El plan de 8 pasos le parece bien: pasos separados para ver cuánto se gana en cada uno.
+- **El profesor lo ejecuta en Linux**: el notebook debe funcionar igual en Linux y Windows. Decisión: todo en
+  Python (nada de `%%bash`, `!wget`, `ls` ni comandos nativos), sin preguntar el sistema operativo.
+- **El notebook no puede depender del fork**: si no está dentro de una copia de VCF, descarga el VCF del profesor
+  (patrón de `notebooks/download_VCF.ipynb`, pero en Python).
+- **El código de `IPP.py` va dentro del notebook**: celdas `%%writefile` que escriben `src/IPP.py` por trozos,
+  con la explicación entre trozo y trozo. Además se guarda `src/IPP.py` en el fork como copia de seguridad
+  (es el fichero que genera el notebook; ejecutar el notebook antes de hacer commit para que coincidan).
+- Ficheros de trabajo en `/tmp`, con las rutas por defecto de VCF, como en el README y sus notebooks
+  (en Windows `/tmp` es `C:\tmp`).
+- Parámetros: los de III más los nuevos (README: `IPP [N,G,M,S,...]`). Las letras cortas no pueden chocar con
+  las de los módulos 2D. Usadas: `B H L N T a b c d e f g i l m n o p q s t w x` (y `-h`). Libres:
+  `A C D E F G I J K M O P Q R S U V W X Y Z j k r u v y z`. El viejo `IPP_DCT.ipynb` del profesor usaba
+  `-G -M -S -R`.
+- Residuos con signo (paso 2): le da igual la interfaz en memoria o la imagen de 16 bits con offset; mejor la
+  que ahorre memoria, o probar las dos.
+- Secuencia de prueba: *mobile*; si encontramos otras, se pueden añadir.
 
 ## Estado actual (actualizar al terminar cada paso)
 - **Paso 0 hecho** (2026-12-09): III reproduce la referencia del enunciado (2,4992 bpp, RMSE 14,4515 con
-  `q = 32`). Curva RD de III en `proyecto/resultados/III_mobile32.csv` y en la sección 0 de la memoria.
-- **Siguiente: paso 1**, esqueleto de `src/IPP.py` (hereda de `video_coding.CoDec`, opción `-G`, sin importar
-  `III.py`); validación: `IPP.py -G 1` da lo mismo que III.
-- El profesor dijo que IPP se basa en III "pero no lo llamamos": `IPP.py` no debe importar ni llamar a `III.py`.
-- **2026-12-10: reunión con el profesor.** Pablo le explica el paso 0 y el plan de 8 pasos para que lo valide.
-  No empezar el paso 1 hasta conocer su opinión; preguntar a Pablo qué le dijo y anotarlo en el diario.
-- La memoria se ejecuta entera desde cero en los dos equipos (sobremesa unos 50 s, portátil unos 105 s) sin
-  errores y con los mismos resultados; Smart App Control del portátil no bloquea nada. Las celdas dependen de
-  las anteriores: ejecutar en orden desde arriba (Run All).
+  `q = 32`). Curva RD en la sección 0 de la memoria. Verificado en los dos equipos (Windows).
+- IPP se basa en III "pero no lo llamamos": `IPP.py` no debe importar ni llamar a `III.py`.
+- Las celdas de la memoria dependen de las anteriores: ejecutar en orden desde arriba (Run All).
+
+### Checklist hasta terminar el paso 1 (marcar al hacer cada punto)
+1. [ ] Traer los cambios del profesor (`upstream/main`: III con `-N` 32 por defecto, `sequence_to_video.py`,
+   `III.ipynb`) a `main` y fusionarlos en `ipp`; comprobar que III sigue dando 2,4992 / 14,4515.
+2. [ ] Renombrar `notebooks/memoria_IPP.ipynb` a `notebooks/IPP.ipynb` (y actualizar referencias).
+3. [ ] Notebook portable (Linux primero):
+   - Celda de arranque en Python: usar `../src` si existe; si no, descargar el zip del VCF del profesor
+     (urllib + zipfile) e instalar requisitos con `sys.executable -m pip` (como `download_VCF.ipynb`).
+   - Meter las funciones de `proyecto/rd.py` en el notebook y borrar `rd.py` (el notebook no puede depender
+     del fork).
+   - Extraer frames con PyAV (`av`) en vez de ffmpeg y comprobar que salen los mismos píxeles y resultados.
+   - Ficheros en `/tmp` con las rutas por defecto de VCF.
+4. [ ] Probar en Linux. Pendiente de decidir: WSL (no instalado en el sobremesa: `wsl --install`, aviso de
+   administrador y reinicio) y/o Google Colab. Pablo: "probablemente las dos, si WSL no es mucho lío".
+5. [ ] Paso 1 en el notebook: `IPP.py` en celdas `%%writefile` (hereda de `video_coding.CoDec`, mismas opciones
+   que III, nueva `-G`; en este paso los P se codifican como I). Explicar cada trozo.
+6. [ ] Validar: `IPP.py -G 1` (y cualquier `-G` en este paso) da los mismos ficheros, BPP y RMSE que III;
+   `IPP.py encode -h` muestra todas las opciones.
+7. [ ] Copia `src/IPP.py` en el fork, sección 1 de la memoria, diario, este fichero, commit y push.
 - Al hacer push, GitHub muestra en el repo del profesor el aviso "pgm354:ipp had recent pushes · Compare & pull
   request". Solo lo ve Pablo; no hay que pulsarlo (nunca se abren pull requests al repo del profesor).
 
@@ -36,7 +69,7 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
   Leerlo al empezar para saber por dónde va el proyecto.
 - `proyecto/rd.py`: prepara la secuencia (`prepare_sequence`) y saca curvas RD de cualquier códec de vídeo de VCF
   (`rd_curve("III.py" | "IPP.py", ...)`). Los ficheros de trabajo van a `../trabajo` (fuera del repo) y los
-  CSV de resultados a `proyecto/resultados/`.
+  CSV de resultados a `proyecto/resultados/`. **Se va a meter en el notebook** (punto 3 de la checklist).
 
 ## Ramas y sincronización entre equipos
 - Se trabaja en la rama `ipp`. `main` es una copia limpia del profesor (remoto `upstream`, solo lectura).
