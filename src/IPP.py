@@ -87,6 +87,50 @@ class FrameCoDec(transform.CoDec):
         self.output_img = img
         return 0
 
+DEFAULT_BLOCK_SIZE = 16
+DEFAULT_SEARCH_RANGE = 8
+MV_SUFFIX = "_mv.bin"  # vectors of a P-frame. shortcut: 2 bytes per vector, entropy coding in step 4
+
+for p in (parser.parser_encode, parser.parser_decode):
+    p.add_argument("-M", "--MC_block_size", type=parser.int_or_str, default=DEFAULT_BLOCK_SIZE,
+                   help=f"Block size for the motion compensation (default: {DEFAULT_BLOCK_SIZE}). The decoder reads it from the manifest")
+    p.add_argument("-S", "--search_range", type=parser.int_or_str, default=DEFAULT_SEARCH_RANGE,
+                   help=f"The motion vectors are searched in [-S, S] pixels (default: {DEFAULT_SEARCH_RANGE}, maximum: 127). -S 0 disables the motion compensation. The decoder reads it from the manifest")
+
+def pad(img, S):
+    """Replicate the borders, because the vectors can point outside the image."""
+    return np.pad(img, ((S, S), (S, S), (0, 0)), mode="edge")
+
+def estimate_motion(img, reference, M, S):
+    """Full search block matching. For each block of MxM pixels of <img>,
+    returns the displacement (dy, dx) of the most similar block of
+    <reference> (minimum SAD of the luminance)."""
+    luma = np.array([1, 2, 1])  # 4 times the Y of YCoCg, to use integers
+    x, ref = img @ luma, pad(reference, S) @ luma
+    height, width = x.shape
+    rows, cols = np.arange(0, height, M), np.arange(0, width, M)
+    best_SAD = np.full((len(rows), len(cols)), np.iinfo(np.int64).max)
+    vectors = np.zeros((len(rows), len(cols), 2), dtype=np.int8)
+    # From the shortest vector to the longest one: in a tie, the shortest wins.
+    candidates = [(dy, dx) for dy in range(-S, S + 1) for dx in range(-S, S + 1)]
+    for dy, dx in sorted(candidates, key=lambda v: v[0]**2 + v[1]**2):
+        # The same displacement for all the blocks at the same time.
+        error = np.abs(x - ref[S + dy:S + dy + height, S + dx:S + dx + width])
+        SAD = np.add.reduceat(np.add.reduceat(error, rows, axis=0), cols, axis=1)
+        better = SAD < best_SAD
+        best_SAD[better] = SAD[better]
+        vectors[better] = dy, dx
+    return vectors
+
+def compensate_motion(reference, vectors, M, S):
+    """Prediction of a frame: each block is copied from <reference>,
+    displaced by its vector (the same one for the three components)."""
+    height, width = reference.shape[:2]
+    # The vector of each pixel is the vector of its block.
+    v = vectors.astype(int).repeat(M, axis=0).repeat(M, axis=1)[:height, :width]
+    y, x = np.indices((height, width))
+    return pad(reference, S)[S + y + v[..., 0], S + x + v[..., 1]]
+
 class CoDec(EVC.CoDec):
 
     def __init__(self, args):
@@ -100,7 +144,16 @@ class CoDec(EVC.CoDec):
         """Type of frame i: I for the first frame of each GOP, P for the rest."""
         return "I" if i % GOP_size == 0 else "P"
 
-    def reconstruct(self, frame_type, encoded_fn, reference):
+    def predict(self, encoded_fn, reference):
+        """Prediction of a P-frame, using the vectors of the code-stream."""
+        M, S = self.MC_block_size, self.search_range
+        if S == 0:
+            return reference
+        vectors = np.fromfile(encoded_fn + MV_SUFFIX, dtype=np.int8)
+        rows, cols = len(range(0, self.height, M)), len(range(0, self.width, M))
+        return compensate_motion(reference, vectors.reshape(rows, cols, 2), M, S)
+
+    def reconstruct(self, frame_type, encoded_fn, prediction):
         """Decode a frame. Used by the encoder and by the decoder, so both have
         the same references (closed loop). Returns the reference for the next
         frame (never filtered, because the encoder does not know -f) and the
@@ -112,14 +165,18 @@ class CoDec(EVC.CoDec):
             y = codec.remove_padding(y)
         if frame_type == "I":
             return np.clip(y, 0, 255).astype(np.uint8), codec.output_img
-        y = np.clip(np.rint(y - RESIDUE_OFFSET + reference), 0, 255).astype(np.uint8)
+        y = np.clip(np.rint(y - RESIDUE_OFFSET + prediction), 0, 255).astype(np.uint8)
         return y, np.clip(codec.filter(y), 0, 255).astype(np.uint8)
 
     def encode(self):
         N, G = self.args.number_of_frames, self.args.GOP_size
-        for option, value in (("-N", N), ("-G", G)):
+        M, S = self.args.MC_block_size, self.args.search_range
+        for option, value in (("-N", N), ("-G", G), ("-M", M)):
             if not isinstance(value, int) or value <= 0:
                 raise EVC.Error(f"{option} must be a positive integer (current value: {value})")
+        if not isinstance(S, int) or not 0 <= S <= 127:
+            raise EVC.Error(f"-S must be an integer between 0 and 127 (current value: {S})")
+        self.MC_block_size, self.search_range = M, S
 
         # The input images must be numbered 0000, 0001, ... without gaps.
         in_prefix = EVC.sequence_prefix(self.args.original)
@@ -135,7 +192,7 @@ class CoDec(EVC.CoDec):
         self.height, self.width = iio.imread(EVC.frame_name(in_prefix, 0) + ".png").shape[:2]
 
         frame_types = "".join(self.frame_type(i, G) for i in range(N))
-        reference = None
+        reference = prediction = None
         for i, frame_type in enumerate(frame_types):
             original_fn = EVC.frame_name(in_prefix, i) + ".png"
             encoded_fn = EVC.frame_name(self.encoded_prefix, i)
@@ -143,12 +200,15 @@ class CoDec(EVC.CoDec):
             if img.shape[:2] != (self.height, self.width):
                 raise EVC.Error(f"{original_fn} has dimensions {img.shape[:2]} but the first image has {(self.height, self.width)}")
             if frame_type == "P":
-                img = img.astype(np.int16) - reference + RESIDUE_OFFSET
+                if S > 0:
+                    estimate_motion(img, reference, M, S).tofile(encoded_fn + MV_SUFFIX)
+                prediction = self.predict(encoded_fn, reference)
+                img = img.astype(np.int16) - prediction + RESIDUE_OFFSET
             self.transform_codec.input_img = img
             self.transform_codec.is_residue = frame_type == "P"
             self.transform_codec.encode_fn(original_fn, encoded_fn)
             if frame_types[i + 1:i + 2] == "P":  # this frame is the reference of the next one
-                reference, _ = self.reconstruct(frame_type, encoded_fn, reference)
+                reference, _ = self.reconstruct(frame_type, encoded_fn, prediction)
 
         total_bytes, BPP = EVC.sequence_rate(self.encoded_prefix, N, self.height, self.width)
         EVC.write_manifest(self.manifest_fn, {
@@ -158,6 +218,8 @@ class CoDec(EVC.CoDec):
             "transform": self.args.transform,
             "file_extension": self.transform_codec.file_extension,
             "GOP_size": G,
+            "MC_block_size": M,
+            "search_range": S,
             "frame_types": frame_types,
             "original": in_prefix,
             "total_output_bytes": total_bytes,
@@ -169,7 +231,8 @@ class CoDec(EVC.CoDec):
 
     def decode(self):
         info = EVC.read_manifest(self.manifest_fn, ("N_frames", "height", "width", "transform",
-                                                    "file_extension", "frame_types"), "IPP.py")
+                                                    "file_extension", "frame_types",
+                                                    "MC_block_size", "search_range"), "IPP.py")
         if info["transform"] != self.args.transform:
             raise EVC.Error(f"The sequence was encoded with -T {info['transform']}, but -T {self.args.transform} is being used to decode it")
         if info["file_extension"] != self.transform_codec.file_extension:
@@ -177,14 +240,18 @@ class CoDec(EVC.CoDec):
 
         decoded_prefix = os.path.splitext(self.args.decoded)[0]
         EVC.remove_frame_files(decoded_prefix)
-        reference = None
+        self.height, self.width = int(info["height"]), int(info["width"])
+        self.MC_block_size, self.search_range = int(info["MC_block_size"]), int(info["search_range"])
+        reference = prediction = None
         for i, frame_type in enumerate(info["frame_types"]):
-            reference, img = self.reconstruct(frame_type, EVC.frame_name(self.encoded_prefix, i), reference)
+            encoded_fn = EVC.frame_name(self.encoded_prefix, i)
+            if frame_type == "P":
+                prediction = self.predict(encoded_fn, reference)
+            reference, img = self.reconstruct(frame_type, encoded_fn, prediction)
             iio.imwrite(EVC.frame_name(decoded_prefix, i) + ".png", img)
 
         # Used by video_coding.CoDec.bye() to compute the BPP and the RMSE.
         self.N_frames = int(info["N_frames"])
-        self.height, self.width = int(info["height"]), int(info["width"])
         self.decoded_prefix = decoded_prefix
         self.original_prefix = info.get("original")
 

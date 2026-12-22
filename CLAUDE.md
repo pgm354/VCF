@@ -47,9 +47,13 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
   Con `-G 16` y `q = 32`: 2,0363 bpp, RMSE 14,4592 (−18,5 % de bytes frente a III; de −11 % con `q = 8` a −35 % con
   `q = 128`). La imagen de 16 bits con offset se descartó: los códecs 2D recortan a 8 bits al decodificar.
   Limitación: un cambio de plano con `q < 16` puede estropear un frame P (resolver en el paso 5).
-- **Siguiente: paso 3**, estimación y compensación de movimiento (`-M` y `-S`): cambiar la referencia por la
-  predicción compensada en `encode()` y `reconstruct()`.
-- En el notebook, la sección 2 conserva el principio de `IPP.py` (hasta `class CoDec`) y reescribe el resto.
+- **Paso 3 hecho** (2026-12-22): *block matching* con `-M` (16) y `-S` (8; `-S 0` = paso 2), búsqueda completa
+  vectorizada en NumPy, SAD de la luminancia, bordes replicados. `predict()` lee los vectores del code-stream en el
+  codificador y en el decodificador. Con `q = 32`: 1,4475 bpp, RMSE 14,1227 (−42,1 % de bytes frente a III).
+- **Siguiente: paso 4**, comprimir los vectores: ahora van en `<-e>_NNNN_mv.bin` como int8 sin comprimir (23 760
+  bytes con `-M 16`; el 26 % de la tasa con `q = 128`). Se escriben en `encode()` y se leen en `predict()`.
+- En el notebook, cada sección conserva el principio de `IPP.py` y reescribe el resto: la 2 desde `class CoDec`, la
+  3 desde `class CoDec(EVC.CoDec)`. El notebook completo tarda unos 4 minutos.
 - IPP se basa en III "pero no lo llamamos": `IPP.py` no debe importar ni llamar a `III.py`.
 - Las celdas de la memoria dependen de las anteriores: ejecutar en orden desde arriba (Run All).
 

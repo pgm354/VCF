@@ -284,3 +284,34 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
 
 **Siguiente paso**
 - Probar el notebook en Colab y en Windows. Después, paso 3: estimación y compensación de movimiento.
+
+---
+
+## 2026-12-22 · Paso 3: estimación y compensación de movimiento
+
+**Hecho** (misma sesión en la nube)
+- *Block matching* con bloques `-M` y rango `-S`. Búsqueda completa: el bucle recorre los desplazamientos y NumPy
+  calcula la SAD de todos los bloques a la vez (codificar 32 frames tarda unos 6 s con `-S 8`).
+- Vectores en `<-e>_NNNN_mv.bin` (2 bytes por vector, sin comprimir hasta el paso 4).
+- Sección 3 del notebook escrita y notebook ejecutado entero sin errores.
+
+**Decisiones**
+- Por defecto `-M 16 -S 8`, los valores del `IPP_DCT` del profesor. Con `q = 32`, `-S 16` solo ahorra un 0,4 %;
+  `-M 8` baja algo `J` (15,50 frente a 15,57) pero gasta un 15 % de la tasa en vectores.
+- En los empates gana el vector más corto. La referencia se amplía repitiendo los bordes.
+- El codificador escribe los vectores y los lee con la misma función que el decodificador.
+
+**Resultados** (*mobile*, 32 frames, `-G 16`)
+- `q = 32`: 1,4475 bpp y RMSE 14,1227. Un 42,1 % menos de bytes que III y un 28,9 % menos que el paso 2.
+- Mejora `J` con los nueve `q`: de un 22,8 % menos de bytes que III (`q = 8`) a un 60,3 % (`q = 96`).
+
+**Validación**
+- `-G 1` idéntico a III, `-S 0` idéntico al paso 2 y bucle cerrado.
+- Con un movimiento conocido, más del 95 % de los vectores interiores son los correctos.
+- Funciona con las mismas cadenas 2D que el paso 2 y con tamaños no múltiplos de `M`.
+
+**Pendiente**
+- En las zonas lisas los vectores son caóticos: se tratará en el paso 5 (coste de los vectores en la búsqueda).
+
+**Siguiente paso**
+- Probar el notebook en Colab y en Windows. Después, paso 4: codificar los vectores.
