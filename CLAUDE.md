@@ -41,8 +41,15 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
   (copia en `src/IPP.py`). Opciones `-T`, `-N`, `-G` (por defecto 16) en encode y decode; el manifest
   `<-e>_IPP.txt` guarda `GOP_size` y `frame_types` (`IPPP...`). Los P aún se codifican como I. Con `-G 1` y
   `-G 16` da los mismos ficheros, frames, BPP y RMSE que III (también con `-T 2D-DWT -l 3 -c PNG -q 48`).
-- **Siguiente: paso 2**, frames P con el residuo respecto al frame anterior reconstruido (bucle cerrado) y
-  residuos con signo (interfaz en memoria o imagen de 16 bits con offset; probar las dos).
+- **Paso 2 hecho** (2026-12-22): los P codifican el residuo respecto al frame anterior reconstruido (bucle
+  cerrado), sin movimiento. Todo en `IPP.py`, sin tocar módulos de VCF: `FrameCoDec` hereda del códec 2D de `-T`,
+  lo hace trabajar en memoria, guarda la salida de `to_RGB` sin recortar y satura los índices del residuo.
+  Con `-G 16` y `q = 32`: 2,0363 bpp, RMSE 14,4592 (−18,5 % de bytes frente a III; de −11 % con `q = 8` a −35 % con
+  `q = 128`). La imagen de 16 bits con offset se descartó: los códecs 2D recortan a 8 bits al decodificar.
+  Limitación: un cambio de plano con `q < 16` puede estropear un frame P (resolver en el paso 5).
+- **Siguiente: paso 3**, estimación y compensación de movimiento (`-M` y `-S`): cambiar la referencia por la
+  predicción compensada en `encode()` y `reconstruct()`.
+- En el notebook, la sección 2 conserva el principio de `IPP.py` (hasta `class CoDec`) y reescribe el resto.
 - IPP se basa en III "pero no lo llamamos": `IPP.py` no debe importar ni llamar a `III.py`.
 - Las celdas de la memoria dependen de las anteriores: ejecutar en orden desde arriba (Run All).
 

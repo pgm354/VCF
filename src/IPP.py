@@ -21,7 +21,6 @@ import parser
 import video_coding as EVC
 
 DEFAULT_GOP_SIZE = 16
-RESIDUE_OFFSET = 128  # the 2D codecs expect images centered at 128
 
 for p in (parser.parser_encode, parser.parser_decode):
     p.add_argument("-T", "--transform", type=str, default=EVC.DEFAULT_TRANSFORM,
@@ -47,6 +46,8 @@ for action in parser.parser_encode._actions + parser.parser_decode._actions:
         action.help = f"Prefix of the code-stream (default: {EVC.ENCODED_PREFIX}). The files of frame i start with <prefix>_%%0{EVC.FRAME_DIGITS}d"
     elif action.dest == "decoded":
         action.help = f"Prefix of the decoded images (default: {EVC.DECODED_PREFIX}). Frame i is <prefix>_%%0{EVC.FRAME_DIGITS}d.png"
+
+RESIDUE_OFFSET = 128  # the 2D codecs expect images centered at 128
 
 class FrameCoDec(transform.CoDec):
     """The 2D codec selected with -T, but working with images in memory.
@@ -74,6 +75,7 @@ class FrameCoDec(transform.CoDec):
         """The codecs that call this method store the indexes with 8 bits. The
         residue has twice the range of an image: without saturation, the
         largest indexes would wrap around (from 128 to -128, for example)."""
+        # shortcut: a scene cut with -q < 16 can spoil a P-frame (the next ones recover), upgrade to adaptive I-frames (step 5)
         k = super().quantize_decom(decom, fn)
         return np.clip(k, -self.offset, 255 - self.offset) if self.is_residue else k
 

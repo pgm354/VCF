@@ -245,3 +245,42 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
   el repositorio, los pasos 0 y 1, el bucle cerrado y los pasos 2 a 7, con un glosario al final.
   No sustituye al plan ni al guion de la reunión.
 - En el sobremesa se ha instalado `reportlab` en el entorno (hacía falta para generar los PDF).
+
+---
+
+## 2026-12-22 · Paso 2: frames P con residuo en bucle cerrado
+
+**Hecho** (sesión de Claude en la nube, Linux)
+- Los frames P codifican `frame - frame anterior reconstruido`. Codificador y decodificador reconstruyen con la
+  misma función, `reconstruct()`.
+- `FrameCoDec`, subclase del códec 2D elegido con `-T`, lo hace trabajar con imágenes en memoria.
+- Sección 2 del notebook escrita y notebook ejecutado entero sin errores.
+
+**Decisiones**
+- Interfaz en memoria y no imagen de 16 bits con offset: todos los códecs 2D recortan a [0, 255] y truncan a 8 bits
+  al decodificar, así que la segunda exigiría modificarlos.
+- Se guarda la salida de `to_RGB`, antes del recorte. Comparado con usar la salida recortada: con `q = 8`, RMSE 5,29
+  en vez de 5,95; con `q = 32`, 14,46 en vez de 14,66.
+- El filtro `-f` se aplica solo a la imagen que se muestra, nunca a la referencia (el codificador no lo conoce).
+
+**Resultados** (*mobile*, 32 frames, `-G 16`)
+- `q = 32`: 2,0363 bpp y RMSE 14,4592 (III: 2,4992 y 14,4515), un 18,5 % menos de bytes.
+- IPP mejora `J` con los nueve `q`: de un 10,8 % menos de bytes (`q = 8`) a un 34,8 % (`q = 128`).
+- Con `q = 32`, `-G 4`, `8`, `16` y `32` dan casi la misma tasa; el RMSE sube con el GOP (14,16 / 14,27 / 14,46 / 14,71).
+
+**Validación**
+- `-G 1` idéntico a III, referencias del codificador iguales a los frames decodificados y secuencia estática con
+  frames P casi gratis (640 bytes frente a 31 470 del I).
+- Funciona también con 2D-DWT, KLT y MDCT, YCrCb, color-DCT, sin transformada de color, Huffman y
+  `-f gaussian_blur` (secuencia sintética de 4 frames).
+
+**Problemas**
+- Un residuo grande con `q` pequeño no cabía en los índices de 8 bits y daba la vuelta: ahora se satura. Aun así, un
+  cambio de plano con `q < 16` puede estropear un frame P. Se resolverá en el paso 5.
+- Con `-a LloydMax` y la 2D-DCT, III ya da un RMSE enorme (122) en la secuencia sintética; IPP también (143).
+- `-T no_spatial_transform` gasta más en IPP que en III (1,78 frente a 1,52 bpp en la secuencia sintética).
+- `-f NLM` falla igual en III: su opción `-t` choca con la de la transformada de color.
+- 2D-LBT sin probar (necesita torch).
+
+**Siguiente paso**
+- Probar el notebook en Colab y en Windows. Después, paso 3: estimación y compensación de movimiento.
