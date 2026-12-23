@@ -1,16 +1,17 @@
-"""Genera proyecto/Explicacion_proyecto.pdf: el proyecto IPP explicado con comparaciones futboleras.
+"""Genera proyecto/Explicacion_proyecto.pdf: el proyecto IPP explicado con una historia de fútbol.
 
 Uso (desde VCF, en Windows por las fuentes Segoe UI):
     python proyecto/make_explicacion_pdf.py proyecto/Explicacion_proyecto.pdf
-Si existen /tmp/original_0000.png y /tmp/III_q{32,128}_decoded_0000.png (los genera notebooks/IPP.ipynb),
-incluye recortes reales de los frames; si no, omite esa figura.
+Las figuras con frames reales salen de los ficheros que deja en /tmp notebooks/IPP_pgm354.ipynb; si no existen, se omiten.
 """
 import io
 import math
 import os
 import sys
 
+import numpy as np
 from PIL import Image as PILImage
+from PIL import ImageDraw
 from reportlab.graphics.charts.lineplots import LinePlot
 from reportlab.graphics.shapes import Circle, Drawing, Line, Polygon, Rect, String
 from reportlab.graphics.widgets.markers import makeMarker
@@ -19,7 +20,6 @@ from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.pdfmetrics import registerFontFamily
 from reportlab.pdfbase.ttfonts import TTFont
@@ -195,29 +195,6 @@ def grass(d, x, y, w, h, stripes=12):
         d.add(Rect(x + i * sw, y, sw + .5, h, fillColor=GRASS if i % 2 else GRASS_D, strokeColor=None))
 
 
-def bars_iii_vs_ipp():
-    """Bytes por frame: III (real) e IPP (ilustrativo)."""
-    dw, dh = CW, 150
-    d = Drawing(dw, dh)
-    d.add(Rect(0, 0, dw, dh, rx=8, ry=8, fillColor=BG, strokeColor=None))
-    n, bw, gap = 16, 11, 4
-    for row, (label, sub, vals, y0) in enumerate((
-            ("III", "real: ~31,5 KB cada frame", [31.5] * n, 82),
-            ("IPP", "ilustrativo: aún no medido", [31.5 if i % 16 == 0 else 6 for i in range(n)], 14))):
-        d.add(String(14, y0 + 38, label, fontName="UI-BL", fontSize=16, fillColor=NAVY))
-        d.add(String(14, y0 + 24, sub, fontName="UI", fontSize=7.4, fillColor=GREY))
-        x0 = 150
-        for i, v in enumerate(vals):
-            hh = v * 1.75
-            is_i = row == 0 or i % 16 == 0
-            d.add(Rect(x0 + i * (bw + gap), y0 + 4, bw, hh, rx=2, ry=2,
-                       fillColor=GOLD if is_i else GRASS, strokeColor=None))
-            d.add(String(x0 + i * (bw + gap) + bw / 2, y0 - 6, "I" if is_i else "P", fontName="UI-B", fontSize=6.5,
-                         fillColor=GOLD if is_i else GRASS, textAnchor="middle"))
-    d.add(String(14, 8, "altura de cada barra = lo que ocupa ese frame", fontName="UI-I", fontSize=7.4, fillColor=GREY))
-    return d
-
-
 def rd_chart():
     pts = [(6.2397, 5.2601), (4.9554, 7.1332), (4.1418, 8.8048), (3.1239, 11.809), (2.4992, 14.4515),
            (1.7422, 19.0151), (1.2928, 22.7984), (0.8107, 28.8121), (0.554, 33.6022)]
@@ -274,50 +251,6 @@ def frames_strip():
     return t
 
 
-def pipeline():
-    dw, dh = CW, 92
-    d = Drawing(dw, dh)
-    steps = [("-t  YCoCg", "Separar brillo\ny color", BLUE_L, BLUE), ("-T  2D-DCT 8×8", "Ordenar por\nimportancia", GRASS_L, GRASS),
-             ("-a  deadzone (q)", "Tirar lo que\nno se ve", GOLD_L, GOLD), ("-c  TIFF", "Envasar\nal vacío", RED_L, RED)]
-    bw, gap = (dw - 3 * 22) / 4, 22
-    for i, (t1, t2, fill, stroke) in enumerate(steps):
-        x = i * (bw + gap)
-        d.add(Rect(x, 8, bw, 76, rx=8, ry=8, fillColor=fill, strokeColor=stroke, strokeWidth=1.2))
-        d.add(String(x + bw / 2, 66, t1, fontName="UI-B", fontSize=8.6, fillColor=NAVY, textAnchor="middle"))
-        for j, ln in enumerate(t2.split("\n")):
-            d.add(String(x + bw / 2, 42 - j * 12, ln, fontName="UI", fontSize=8.6, fillColor=INK, textAnchor="middle"))
-        if i < 3:
-            arrow(d, [(x + bw + 3, 46), (x + bw + gap - 3, 46)], col=GREY)
-    return d
-
-
-def git_diagram():
-    dw, dh = CW, 150
-    d = Drawing(dw, dh)
-    d.add(Rect(0, 0, dw, dh, rx=8, ry=8, fillColor=BG, strokeColor=None))
-    box(d, 14, 92, 150, 44, "Repo del profesor\nSistemas-Multimedia/VCF", NAVY, NAVY, fc=WHITE)
-    d.add(String(89, 80, "el reglamento: no se toca", fontName="UI-I", fontSize=7.4, fillColor=GREY, textAnchor="middle"))
-    box(d, 214, 104, 120, 32, "main\n(copia limpia)", WHITE, NAVY)
-    box(d, 214, 56, 120, 32, "ipp\n(nuestro trabajo)", GRASS_L, GRASS)
-    d.add(Rect(204, 46, 140, 100, rx=8, ry=8, fillColor=None, strokeColor=GRASS_D, strokeWidth=1, strokeDashArray=[3, 2]))
-    d.add(String(274, 34, "Tu fork pgm354/VCF (GitHub)", fontName="UI-SB", fontSize=7.8, fillColor=GRASS_D,
-                 textAnchor="middle"))
-    arrow(d, [(164, 120), (214, 120)], col=NAVY)
-    d.add(String(189, 124, "copiar", fontName="UI", fontSize=7, fillColor=GREY, textAnchor="middle"))
-    arrow(d, [(274, 104), (274, 88)], col=NAVY)
-    d.add(String(280, 93, "fusionar", fontName="UI", fontSize=7, fillColor=GREY))
-    box(d, 390, 96, 110, 36, "Portátil", WHITE, LINE)
-    box(d, 390, 30, 110, 36, "Sobremesa", WHITE, LINE)
-    for yy in (114, 48):
-        arrow(d, [(334, 72), (390, yy)], col=GRASS)
-        arrow(d, [(390, yy - 6), (344, 66)], col=GOLD)
-    d.add(Rect(380, 12, 10, 4, fillColor=GRASS, strokeColor=None))
-    d.add(String(394, 11, "push (subir)", fontName="UI", fontSize=7, fillColor=GREY))
-    d.add(Rect(446, 12, 10, 4, fillColor=GOLD, strokeColor=None))
-    d.add(String(460, 11, "pull (bajar)", fontName="UI", fontSize=7, fillColor=GREY))
-    return d
-
-
 def gop_strip():
     dw, dh = CW, 96
     d = Drawing(dw, dh)
@@ -331,48 +264,6 @@ def gop_strip():
             d.add(Rect(x, y, sq, sq + 8, rx=2, ry=2, fillColor=GOLD if is_i else GRASS, strokeColor=None))
             d.add(String(x + sq / 2, y + 7, "I" if is_i else "P", fontName="UI-B", fontSize=7, fillColor=WHITE,
                          textAnchor="middle"))
-    return d
-
-
-def vcf_flow():
-    dw, dh = CW, 78
-    d = Drawing(dw, dh)
-    items = [("python IPP.py encode\n-G 16 -q 32", NAVY, NAVY, WHITE), ("Módulos 2D: cada uno\napunta sus opciones", BLUE_L, BLUE, NAVY),
-             ("main.main(): crea CoDec\ny llama a encode()", GRASS_L, GRASS, NAVY), ("bye(): el acta\nBPP y RMSE", GOLD_L, GOLD, NAVY)]
-    bw, gap = (dw - 3 * 18) / 4, 18
-    for i, (t, fill, stroke, fc) in enumerate(items):
-        box(d, i * (bw + gap), 22, bw, 44, t, fill, stroke, fc=fc, fs=7.8)
-        if i < 3:
-            arrow(d, [(i * (bw + gap) + bw + 2, 44), (i * (bw + gap) + bw + gap - 2, 44)])
-    for i, t in enumerate(("el pitido inicial", "la alineación", "el árbitro", "el acta del partido")):
-        d.add(String(i * (bw + gap) + bw / 2, 8, t, fontName="UI-I", fontSize=7.4, fillColor=GRASS_D, textAnchor="middle"))
-    return d
-
-
-def loop_diagram():
-    dw, dh = CW, 160
-    d = Drawing(dw, dh)
-    d.add(Rect(0, 0, dw, dh, rx=8, ry=8, fillColor=BG, strokeColor=None))
-    yt, yb, bh = 100, 26, 36
-    box(d, 12, yt, 74, bh, "Frame n\n(original)", WHITE, LINE)
-    d.add(Circle(116, yt + bh / 2, 12, fillColor=WHITE, strokeColor=GRASS, strokeWidth=1.4))
-    d.add(String(116, yt + bh / 2 - 4.5, "−", fontName="UI-B", fontSize=14, fillColor=GRASS, textAnchor="middle"))
-    box(d, 156, yt, 96, bh, "Residuo\n(lo que cambia)", WHITE, LINE)
-    box(d, 280, yt, 118, bh, "Cadena 2D de VCF\n(la de III)", GRASS_L, GRASS)
-    box(d, 426, yt, 80, bh, "Fichero\n+ vectores", NAVY, NAVY, fc=WHITE)
-    for a, b in ((86, 104), (128, 156), (252, 280), (398, 426)):
-        arrow(d, [(a, yt + bh / 2), (b, yt + bh / 2)])
-    box(d, 280, yb, 118, bh, "Decodificar\n(el codificador también)", WHITE, LINE)
-    box(d, 156, yb, 96, bh, "Frame n−1\nreconstruido", WHITE, LINE)
-    box(d, 12, yb, 118, bh, "Estimación y compensación\nde movimiento", GOLD_L, GOLD, fs=7.6)
-    arrow(d, [(339, yt), (339, yb + bh)])
-    arrow(d, [(280, yb + bh / 2), (252, yb + bh / 2)])
-    arrow(d, [(156, yb + bh / 2), (130, yb + bh / 2)])
-    arrow(d, [(116, yb + bh), (116, yt + bh / 2 - 12)], col=GOLD, w=1.5)
-    arrow(d, [(40, yt), (40, yb + bh)], col=GREY)
-    d.add(String(122, 76, "predicción", fontName="UI-I", fontSize=7.6, fillColor=GOLD))
-    d.add(String(dw - 10, 8, "Bucle cerrado: se predice con lo que verá el decodificador", fontName="UI-I",
-                 fontSize=7.4, fillColor=GREY, textAnchor="end"))
     return d
 
 
@@ -404,7 +295,7 @@ def pitch_blocks():
                                  ("Flecha dorada = vector de movimiento:", GOLD),
                                  ("  de dónde viene ese trozo en la foto anterior", INK),
                                  ("Punto = bloque quieto (vector 0, casi gratis)", GRASS_D),
-                                 ("La búsqueda se hace en un radio de S píxeles (-S)", NAVY))):
+                                 ("Se busca hasta S píxeles alrededor (-S)", NAVY))):
         d.add(String(tx, 130 - k * 22, t, fontName="UI-SB" if k in (0, 1, 3, 4) else "UI", fontSize=8.4, fillColor=c))
     return d
 
@@ -416,17 +307,303 @@ def progress():
              "Optimización\nJ = R + λD", "Mejoras\n(opcional)", "Evaluación\ny memoria"]
     step = dw / 8
     d.add(Line(step / 2, 44, dw - step / 2, 44, strokeColor=LINE, strokeWidth=3))
-    d.add(Line(step / 2, 44, step * 1.5, 44, strokeColor=GRASS, strokeWidth=3))
+    d.add(Line(step / 2, 44, step * 3.5, 44, strokeColor=GRASS, strokeWidth=3))
     for i, n in enumerate(names):
         cx = step * i + step / 2
-        done = i <= 1
-        col = GRASS if done else (GOLD if i == 2 else colors.HexColor("#AAB4BF"))
+        done = i <= 3
+        col = GRASS if done else (GOLD if i == 4 else colors.HexColor("#AAB4BF"))
         d.add(Circle(cx, 44, 12, fillColor=col, strokeColor=WHITE, strokeWidth=2))
         d.add(String(cx, 40, "\u2713" if done else str(i), fontName="SYM" if done else "UI-B", fontSize=11,
                      fillColor=WHITE, textAnchor="middle"))
         for j, ln in enumerate(n.split("\n")):
             d.add(String(cx, 22 - j * 9, ln, fontName="UI-SB" if done else "UI", fontSize=7, fillColor=NAVY if done else GREY,
                          textAnchor="middle"))
+    return d
+
+
+# ---------- La historia: el campo, el narrador y el amigo ----------
+PLAYERS = [(.18, .5), (.33, .25), (.33, .75), (.5, .4), (.62, .7)]
+
+
+def mini_pitch(d, x, y, w, h, moved=0.0, ghost=False, ball=True, board=False):
+    """Campo pequeño con 5 jugadores. <moved> desplaza al último jugador y al balón."""
+    if board:
+        d.add(Rect(x - 4, y - 4, w + 8, h + 8, rx=5, ry=5, fillColor=colors.HexColor("#8A6A3B"), strokeColor=None))
+    grass(d, x, y, w, h, stripes=8)
+    pitch_lines(d, x + 3, y + 3, w - 6, h - 6, sw=.7)
+    r = h * .055
+    for i, (px, py) in enumerate(PLAYERS):
+        last = i == len(PLAYERS) - 1
+        if last and ghost:
+            d.add(Circle(x + px * w, y + py * h, r, fillColor=None, strokeColor=WHITE, strokeWidth=.8, strokeDashArray=[2, 1.5]))
+            arrow(d, [(x + px * w + r, y + py * h), (x + (px + moved) * w - r, y + py * h)], col=GOLD, w=1.6)
+        d.add(Circle(x + (px + (moved if last else 0)) * w, y + py * h, r, fillColor=BLUE if not last else RED,
+                     strokeColor=WHITE, strokeWidth=.8))
+    if ball:
+        d.add(Circle(x + (.68 + moved) * w, y + .62 * h, r * .6, fillColor=WHITE, strokeColor=NAVY, strokeWidth=.6))
+
+
+def label(d, x, y, text, font="UI-B", size=8.6, col=NAVY, anchor="middle"):
+    d.add(String(x, y, text, fontName=font, fontSize=size, fillColor=col, textAnchor=anchor))
+
+
+def story_scene():
+    dw, dh = CW, 152
+    d = Drawing(dw, dh)
+    d.add(Rect(0, 0, dw, dh, rx=8, ry=8, fillColor=BG, strokeColor=None))
+    mini_pitch(d, 14, 48, 132, 82, moved=.16)
+    label(d, 80, 137, "EL CAMPO")
+    label(d, 80, 32, "lo que pasa de verdad", "UI", 7.8, GREY)
+    label(d, 80, 18, "= frame original", "UI-SB", 8, BLUE)
+    arrow(d, [(150, 89), (176, 89)], w=1.6)
+    d.add(Rect(180, 62, 128, 54, rx=8, ry=8, fillColor=WHITE, strokeColor=GOLD, strokeWidth=1.4))
+    label(d, 244, 98, "«Todo igual, pero el", "UI-I", 8.4, INK)
+    label(d, 244, 86, "rojo ha avanzado 10 m", "UI-I", 8.4, INK)
+    label(d, 244, 74, "y lleva el balón»", "UI-I", 8.4, INK)
+    label(d, 244, 137, "EL NARRADOR LLAMA")
+    label(d, 244, 32, "cada palabra cuesta dinero", "UI", 7.8, GREY)
+    label(d, 244, 18, "= codificador y fichero P", "UI-SB", 8, BLUE)
+    arrow(d, [(312, 89), (338, 89)], w=1.6)
+    mini_pitch(d, 346, 48, 132, 82, moved=.16, ghost=True, board=True)
+    label(d, 412, 137, "LA PIZARRA DEL AMIGO")
+    label(d, 412, 32, "mueve solo la ficha roja", "UI", 7.8, GREY)
+    label(d, 412, 18, "= frame reconstruido", "UI-SB", 8, BLUE)
+    return d
+
+
+def bars_real(which, vals, colors_, note=None, h=74):
+    """Bytes reales de cada frame (mobile, q = 32)."""
+    dw = CW
+    d = Drawing(dw, h)
+    d.add(Rect(0, 0, dw, h, rx=8, ry=8, fillColor=BG, strokeColor=None))
+    label(d, 14, h / 2 + 4, which, "UI-BL", 13, anchor="start")
+    if note:
+        for i, ln in enumerate(note.split("\n")):
+            label(d, 14, h / 2 - 9 - 10 * i, ln, "UI", 7.6, GREY, "start")
+    x0, bw = 138, 9.2
+    for i, v in enumerate(vals):
+        hh = v / 32100 * (h - 26)
+        d.add(Rect(x0 + i * (bw + 1.6), 14, bw, hh, rx=1.5, ry=1.5, fillColor=colors_[i], strokeColor=None))
+        label(d, x0 + i * (bw + 1.6) + bw / 2, 5, "I" if colors_[i] == GOLD else "P", "UI-B", 5.6, colors_[i])
+    return d
+
+
+BYTES_III = [31470, 31641, 31612, 31502, 31458, 31329, 31397, 31524, 31624, 31674, 31739, 32012, 32041, 31841, 31829, 31880,
+             31939, 32036, 32015, 31906, 32085, 31828, 31645, 31534, 31536, 31573, 31369, 31292, 31550, 31355, 31626, 31590]
+BYTES_P2 = [31470, 21644, 23674, 24336, 24598, 24813, 25010, 24660, 25166, 25796, 26175, 25851, 25520, 25882, 26025, 26340,
+            31939, 21301, 24217, 24775, 25271, 25171, 26016, 26342, 27056, 27212, 27584, 27104, 26893, 26275, 26100, 25467]
+BYTES_P3 = [31470, 16363, 17128, 16607, 17304, 17170, 17355, 17863, 17791, 18054, 17713, 17943, 18373, 18014, 18054, 18086,
+            31939, 17314, 17856, 17354, 17220, 17529, 17373, 17180, 17314, 16880, 16879, 17112, 17175, 17217, 17492, 17810]
+ALL_I, IP = [GOLD] * 32, [GOLD if i % 16 == 0 else GRASS for i in range(32)]
+
+
+def matrix(d, x, y, vals, cell=25, title=None, sub=None, fill=None, fs=8.6):
+    """Tabla de números, con (x, y) la esquina inferior izquierda."""
+    n = len(vals)
+    for r, row in enumerate(vals):
+        for c, v in enumerate(row):
+            col = fill(v) if fill else WHITE
+            dark = col.red + col.green + col.blue < 1.5
+            d.add(Rect(x + c * cell, y + (n - 1 - r) * cell, cell, cell, fillColor=col, strokeColor=LINE, strokeWidth=.7))
+            label(d, x + (c + .5) * cell, y + (n - .5 - r) * cell - fs * .36, str(v).replace("-", "−"), "UI-SB", fs,
+                  WHITE if dark else NAVY)
+    w = len(vals[0]) * cell
+    if title:
+        label(d, x + w / 2, y + n * cell + 8, title)
+    if sub:
+        label(d, x + w / 2, y - 12, sub, "UI", 7.6, GREY)
+
+
+gray = lambda v: colors.Color(v / 255, v / 255, v / 255)
+change = lambda v: colors.HexColor("#EDEFF2") if v == 0 else (GOLD_L if abs(v) < 20 else GOLD)
+
+
+def subtract_diagram(prev, cur, titles=("Frame actual", "Frame anterior", "Residuo"), cell=25, sub=None):
+    n = len(cur)
+    dw, dh = CW, n * cell + 44
+    d = Drawing(dw, dh)
+    d.add(Rect(0, 0, dw, dh, rx=8, ry=8, fillColor=BG, strokeColor=None))
+    w = len(cur[0]) * cell
+    gap = (dw - 3 * w) / 4
+    res = [[a - b for a, b in zip(r1, r2)] for r1, r2 in zip(cur, prev)]
+    subs = sub or ("la foto de ahora", "la foto de antes", "lo que hay que contar")
+    for k, (vals, f) in enumerate(((cur, gray), (prev, gray), (res, change))):
+        matrix(d, gap + k * (w + gap), 20, vals, cell, titles[k], subs[k], f)
+        if k:
+            label(d, gap + k * (w + gap) - gap / 2, 20 + n * cell / 2 - 7, "−" if k == 1 else "=", "UI-BL", 22, GRASS)
+    return d
+
+
+def route_diagram():
+    """Los 8 pasos de un frame P, ida (codificar) y vuelta (deshacer)."""
+    dw, dh = CW, 196
+    d = Drawing(dw, dh)
+    d.add(Rect(0, 0, dw, dh, rx=8, ry=8, fillColor=BG, strokeColor=None))
+    bw, gap = 105, 18
+    x = [12 + i * (bw + gap) for i in range(4)]
+    label(d, 12, 178, "CODIFICAR (el narrador prepara el mensaje)", "UI-B", 8.6, GRASS_D, "start")
+    top = [("1. Restar", "200 − 190 = 10", BLUE_L, BLUE), ("2. Sumar 128", "10 + 128 = 138", BLUE_L, BLUE),
+           ("3. Cadena de VCF", "color, DCT, q, compresor", GOLD_L, GOLD), ("4. Fichero P", "«un 2 y 63 ceros»", GRASS_L, GRASS)]
+    bot = [("8. Reconstruido", "190 + 8 = 198", GRASS_L, GRASS), ("7. Restar 128", "136 − 128 = 8", BLUE_L, BLUE),
+           ("6. Cadena al revés", "sale 136", GOLD_L, GOLD), ("5. Leer el fichero P", "«un 2 y 63 ceros»", GRASS_L, GRASS)]
+    for items, y in ((top, 116), (bot, 34)):
+        for i, (t, s, f, st) in enumerate(items):
+            d.add(Rect(x[i], y, bw, 48, rx=7, ry=7, fillColor=f, strokeColor=st, strokeWidth=1.2))
+            label(d, x[i] + bw / 2, y + 28, t)
+            label(d, x[i] + bw / 2, y + 13, s, "UI", 8, INK)
+            if i < 3:
+                a, b = (x[i] + bw + 2, x[i + 1] - 2) if y > 60 else (x[i + 1] - 2, x[i] + bw + 2)
+                arrow(d, [(a, y + 24), (b, y + 24)], w=1.6)
+    arrow(d, [(x[3] + bw / 2, 114), (x[3] + bw / 2, 84)], w=1.6)
+    label(d, 12, 95, "DESHACER (lo hacen los dos: el amigo y también el narrador)", "UI-B", 8.6, GRASS_D, "start")
+    label(d, 12, 14, "Al final, para poner nota: original 200 frente a reconstruido 198. El error es 2.", "UI-SB", 8.4, RED, "start")
+    return d
+
+
+def block_diagram():
+    """64 veces el 10 -> un 80 -> un 2 (números reales de la cadena de VCF con q = 32)."""
+    dw, dh = CW, 158
+    d = Drawing(dw, dh)
+    d.add(Rect(0, 0, dw, dh, rx=8, ry=8, fillColor=BG, strokeColor=None))
+    cell, w = 13, 104
+    gap = (dw - 3 * w) / 4
+    zeros = lambda v: [[v if r == c == 0 else 0 for c in range(8)] for r in range(8)]
+    data = ([[10] * 8] * 8, "Residuo", "64 números"), (zeros(80), "Después de la DCT", "un 80 y 63 ceros"), \
+           (zeros(2), "Después de dividir entre q", "un 2 y 63 ceros: ESTO va a P")
+    for k, (vals, t, s) in enumerate(data):
+        matrix(d, gap + k * (w + gap), 28, vals, cell, t, s, lambda v: colors.HexColor("#EDEFF2") if v == 0 else GOLD_L, 6.4)
+        if k:
+            arrow(d, [(gap + k * (w + gap) - gap + 7, 80), (gap + k * (w + gap) - 7, 80)], col=GRASS, w=2)
+    label(d, gap * 1.5 + w, 90, "DCT", "UI-B", 8, GRASS_D)
+    label(d, gap * 2.5 + 2 * w, 90, "÷ 32", "UI-B", 8, GRASS_D)
+    return d
+
+
+def drift_chart():
+    """Error de cada frame con bucle cerrado y abierto (con la cuantización real del bloque uniforme, q = 32)."""
+    dw, dh = CW, 124
+    d = Drawing(dw, dh)
+    d.add(Rect(0, 0, dw, dh, rx=8, ry=8, fillColor=BG, strokeColor=None))
+    for k, (title, errs, col) in enumerate((("Con bucle cerrado: el error se corrige", (2, 0, 2, 0), GRASS),
+                                            ("Sin bucle cerrado: el error se acumula", (2, 4, 6, 8), RED))):
+        x0 = 20 + k * dw / 2
+        label(d, x0 + 100, 108, title, "UI-B", 9, col)
+        d.add(Line(x0, 24, x0 + 205, 24, strokeColor=GREY, strokeWidth=.8))
+        for i, e in enumerate(errs):
+            x = x0 + 14 + i * 49
+            d.add(Rect(x, 24, 28, max(e * 8, 1.2), rx=2, ry=2, fillColor=col, strokeColor=None))
+            label(d, x + 14, 28 + e * 8, str(e), "UI-B", 9, col)
+            label(d, x + 14, 11, f"frame {i + 1}", "UI", 7.4, GREY)
+    return d
+
+
+def sad_diagram():
+    dw, dh = CW, 150
+    d = Drawing(dw, dh)
+    d.add(Rect(0, 0, dw, dh, rx=8, ry=8, fillColor=BG, strokeColor=None))
+    cur = [[50, 200], [50, 200]]
+    cands = (("Mismo sitio", [[50, 50], [50, 50]], "0+150+0+150 = 300", RED, "malo"),
+             ("2 píxeles a la derecha", [[50, 90], [50, 80]], "0+110+0+120 = 230", RED, "malo"),
+             ("2 píxeles a la izquierda", [[50, 198], [49, 200]], "0+2+1+0 = 3", GRASS, "¡este es!"))
+    matrix(d, 30, 56, cur, 26, "Zona de ahora", None, gray)
+    d.add(Line(112, 18, 112, 134, strokeColor=LINE, strokeWidth=1))
+    for k, (t, v, s, col, verdict) in enumerate(cands):
+        x = 152 + k * 124
+        matrix(d, x, 56, v, 26, t, None, gray)
+        label(d, x + 26, 38, s, "UI", 8, INK)
+        label(d, x + 26, 22, verdict, "UI-B", 9.4, col)
+    label(d, 56, 38, "¿dónde estaba", "UI", 8, GREY)
+    label(d, 56, 27, "en la foto anterior?", "UI", 8, GREY)
+    return d
+
+
+def real_images():
+    """Frame 10 de mobile: flechas y residuo sin y con movimiento."""
+    files = ["/tmp/original_0010.png", "/tmp/IPP_paso3_q32_decoded_0009.png", "/tmp/IPP_paso3_q32_encoded_0010_mv.bin"]
+    if not all(os.path.isfile(f) for f in files):
+        return None
+    x, ref = (np.array(PILImage.open(f).convert("RGB")).astype(int) for f in files[:2])
+    v = np.fromfile(files[2], np.int8).reshape(18, 22, 2).astype(int)
+    vv = v.repeat(16, 0).repeat(16, 1)
+    yy, xx = np.indices((288, 352))
+    pred = np.pad(ref, ((8, 8), (8, 8), (0, 0)), mode="edge")[8 + yy + vv[..., 0], 8 + xx + vv[..., 1]]
+    x0, y0, x1, y1 = 144, 144, 352, 288
+    k = 4
+    shot = lambda a: PILImage.fromarray(np.clip(a, 0, 255).astype(np.uint8)).crop((x0, y0, x1, y1)).resize(
+        ((x1 - x0) * k, (y1 - y0) * k), PILImage.LANCZOS)
+    arrows = shot(x)
+    dr = ImageDraw.Draw(arrows)
+    for r in range(9, 18):
+        for c in range(9, 22):
+            cx, cy = (c * 16 + 8 - x0) * k, (r * 16 + 8 - y0) * k
+            dx, dy = -v[r, c, 1] * 3.2 * k, -v[r, c, 0] * 3.2 * k
+            dr.line((cx, cy, cx + dx, cy + dy), fill=(255, 225, 0), width=5)
+            dr.ellipse((cx - 5, cy - 5, cx + 5, cy + 5), fill=(220, 40, 20))
+    ims = (arrows, shot(x - ref + 128), shot(x - pred + 128))
+    caps = ("Las flechas: hacia dónde se mueve cada zona", "Residuo sin flechas", "Residuo con flechas: queda menos")
+    w = (CW - 12) / 3
+    cells = []
+    for im in ims:
+        buf = io.BytesIO()
+        im.save(buf, "JPEG", quality=85)
+        buf.seek(0)
+        cells.append(Image(buf, width=w, height=w * (y1 - y0) / (x1 - x0)))
+    t = Table([cells, [P(c, "cap") for c in caps]], colWidths=[w + 6] * 3)
+    t.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "CENTER"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("VALIGN", (0, 1), (-1, 1), "TOP")]))
+    return t
+
+
+def residue_image():
+    files = ["/tmp/original_0001.png", "/tmp/IPP_paso2_q32_decoded_0000.png"]
+    if not all(os.path.isfile(f) for f in files):
+        return None
+    x, ref = (np.array(PILImage.open(f).convert("RGB")).astype(int) for f in files)
+    w = (CW - 12) / 2.3
+    cells = []
+    for a in (x, x - ref + 128):
+        buf = io.BytesIO()
+        PILImage.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((704, 576), PILImage.LANCZOS).save(buf, "JPEG", quality=85)
+        buf.seek(0)
+        cells.append(Image(buf, width=w, height=w * 288 / 352))
+    t = Table([cells, [P("Frame 1 de <i>mobile</i>", "cap"), P("Su residuo: gris = no ha cambiado", "cap")]], colWidths=[CW / 2] * 2)
+    t.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "CENTER")]))
+    return t
+
+
+def vectors_diagram():
+    """Fila real de vectores del frame 10 y sus diferencias con el de la izquierda."""
+    dw, dh = CW, 142
+    d = Drawing(dw, dh)
+    d.add(Rect(0, 0, dw, dh, rx=8, ry=8, fillColor=BG, strokeColor=None))
+    v = [(0, -1), (0, -1), (0, -1), (0, -2), (0, -1), (0, 0), (0, -1), (0, -1)]
+    diff = [v[0]] + [(a[0] - b[0], a[1] - b[1]) for a, b in zip(v[1:], v)]
+    fmt = lambda p: f"({p[0]}, {p[1]})".replace("-", "−")
+    cw, x0 = 45, 126
+    for y, name, sub, data in ((86, "Ahora", "cada flecha entera", v), (26, "Paso 4", "solo el cambio con la de al lado", diff)):
+        label(d, 14, y + 18, name, "UI-BL", 12, anchor="start")
+        label(d, 14, y + 6, sub, "UI", 6.9, GREY, "start")
+        for i, p in enumerate(data):
+            zero = p == (0, 0) and data is diff
+            d.add(Rect(x0 + i * cw, y, cw - 4, 32, rx=4, ry=4, fillColor=GRASS_L if zero else GOLD_L,
+                       strokeColor=GRASS if zero else GOLD, strokeWidth=1))
+            label(d, x0 + i * cw + (cw - 4) / 2, y + 12, "igual" if zero else fmt(p), "UI-B", 8.6, GRASS_D if zero else NAVY)
+    label(d, x0, 126, "Ocho zonas seguidas del frame 10 de mobile (flechas reales)", "UI-SB", 8, GREY, "start")
+    label(d, x0, 10, "La primera va entera. Las demás solo dicen en qué se diferencian de la de su izquierda.", "UI-I", 7.6, GREY, "start")
+    return d
+
+
+def share_bars():
+    """Parte del fichero que ocupan las flechas (datos medidos)."""
+    dw, dh = CW, 88
+    d = Drawing(dw, dh)
+    for i, (name, pct) in enumerate((("q = 32, con TIFF", 4), ("q = 128, con TIFF", 26), ("q = 128, con SCAAC", 46))):
+        y = 64 - i * 28
+        label(d, 0, y + 6, name, "UI-SB", 8.6, anchor="start")
+        x0, w = 112, dw - 112
+        d.add(Rect(x0, y, w, 18, rx=3, ry=3, fillColor=GRASS, strokeColor=None))
+        d.add(Rect(x0, y, w * pct / 100, 18, rx=3, ry=3, fillColor=GOLD, strokeColor=None))
+        label(d, x0 + w * pct / 100 + 6, y + 5.5, f"flechas: {pct} %", "UI-B", 8.4, WHITE, "start")
+        label(d, x0 + w - 8, y + 5.5, "residuo y frames I", "UI", 8, WHITE, "end")
     return d
 
 
@@ -461,20 +638,20 @@ def on_cover(c, doc):
     c.drawString(34 * mm, H / 2 + 24 * mm, "como un partido")
     c.setFont("UI-L", 13)
     c.setFillColor(colors.HexColor("#CFEBD8"))
-    c.drawString(34 * mm, H / 2 + 11 * mm, "Qué hemos hecho, cómo funciona y qué viene después,")
-    c.drawString(34 * mm, H / 2 + 4 * mm, "con comparaciones futboleras para entenderlo todo.")
+    c.drawString(34 * mm, H / 2 + 11 * mm, "Una sola historia, la de un partido contado por teléfono,")
+    c.drawString(34 * mm, H / 2 + 4 * mm, "para entender todo lo hecho y el paso 4.")
     # marcador
     c.setFillColor(WHITE)
     c.roundRect(34 * mm, H / 2 - 30 * mm, 112 * mm, 24 * mm, 3 * mm, stroke=0, fill=1)
     c.setFillColor(NAVY)
     c.setFont("UI-SB", 8.5)
-    c.drawString(39 * mm, H / 2 - 13 * mm, "MARCADOR A 14/12/2026")
+    c.drawString(39 * mm, H / 2 - 13 * mm, "MARCADOR A 23/12/2026")
     c.setFont("UI-BL", 15)
-    c.drawString(39 * mm, H / 2 - 24 * mm, "Pasos hechos: 0 y 1   ·   Faltan: 2 a 7")
+    c.drawString(39 * mm, H / 2 - 24 * mm, "Hechos: pasos 0 a 3   ·   Siguiente: 4")
     c.setFillColor(colors.HexColor("#CFEBD8"))
     c.setFont("UI", 9.5)
     c.drawString(34 * mm, H / 2 - 44 * mm, "Pablo Jesús Galera Martínez · Máster en Ingeniería Informática · UAL")
-    c.drawString(34 * mm, H / 2 - 50 * mm, "Entrega: el notebook IPP.ipynb, el día del examen (primera semana de febrero de 2027)")
+    c.drawString(34 * mm, H / 2 - 50 * mm, "Entrega: IPP_pgm354.ipynb y su CSV, el día del examen (primera semana de febrero de 2027)")
     c.setFont("SYM", 60)
     c.setFillColor(WHITE)
     c.drawRightString(W - 34 * mm, H / 2 + 34 * mm, "\u26bd")
@@ -499,238 +676,304 @@ def on_page(c, doc):
 
 story = [NextPageTemplate("normal"), PageBreak()]
 
-# 1. La idea
-story += section(1, "La idea en un minuto", "Un vídeo son fotos casi iguales",
-                 "Comprimir es guardar lo mismo (o casi) ocupando menos. Todo el proyecto gira alrededor de una idea: "
-                 "si dos fotos seguidas se parecen tanto, no hace falta guardar la segunda entera.")
+# 1. La historia
+story += section(1, "La historia", "Contar un partido por teléfono",
+                 "Todo el proyecto se entiende con una sola escena. Quédate con ella, porque vuelve en cada página.")
 story += [
-    P("Un vídeo es una secuencia de imágenes llamadas <b>frames</b>. La secuencia de prueba, <i>mobile</i>, tiene "
-      "30 frames por segundo de 352×288 píxeles; usamos los 32 primeros. Entre un frame y el siguiente casi todo "
-      "es igual: solo se mueven un tren de juguete, una pelota y un calendario."),
-    futbol("Imagina que le retransmites un partido a un amigo mandándole fotos por WhatsApp.<br/>"
-           "<b>III</b> le manda cada vez la foto completa del estadio, aunque solo se haya movido el balón.<br/>"
-           "<b>IPP</b> le manda la primera foto completa y, después, solo mensajes del tipo «igual que antes, pero el "
-           "balón 3 metros a la derecha y el 9 corriendo hacia el área». Tu amigo ve lo mismo y tú gastas muchos "
-           "menos datos."),
-    Spacer(1, 8), bars_iii_vs_ipp(),
-    P("Las barras de IPP son una ilustración de lo que esperamos conseguir; todavía no están medidas.", "cap"),
-    Spacer(1, 6),
-    table([["", "III (lo que ya existe)", "IPP (lo que construimos)"],
-           ["Cómo trata cada frame", "Por separado, como una foto suelta (todos son <b>intra</b>)",
-            "El primero de cada grupo, como III (<b>I</b>); el resto, a partir del anterior (<b>P</b>)"],
-           ["Qué guarda de cada frame", "La imagen entera comprimida", "En los P, solo lo que cambia (el <b>residuo</b>) y hacia dónde se ha movido cada trozo"],
-           ["Qué aprovecha", "Que una imagen tiene zonas parecidas", "Eso mismo y, además, que los frames seguidos se parecen"]],
-          [34 * mm, (CW - 34 * mm) / 2, (CW - 34 * mm) / 2]),
+    story_scene(), Spacer(1, 6),
+    P("Tú estás en el campo y un amigo está en casa con una <b>pizarra magnética</b>. Le cuentas el partido por teléfono, y "
+      "<b>cada palabra cuesta dinero</b>. ¿Cómo haces que su pizarra se parezca al campo gastando poco?"),
+    *bullets(["<b>La forma cara (III):</b> en cada momento le describes el campo entero, jugador a jugador, aunque no se haya "
+              "movido casi nadie.",
+              "<b>La forma lista (IPP):</b> se lo describes entero una vez y, después, solo le dices <b>lo que ha cambiado</b>. "
+              "Él mueve esas fichas y deja quietas las demás."]),
+    P("Quién es quién", "h2"),
+    table([["En la historia", "En el proyecto", "Qué es"],
+           ["El campo en un instante", "<b>Frame original</b>", "Una imagen del vídeo. <i>mobile</i> tiene 30 por segundo"],
+           ["Tú, el narrador", "<b>Codificador</b> (<i>encode</i>)", "Convierte las imágenes en ficheros pequeños"],
+           ["Lo que dices por teléfono", "<b>Fichero comprimido</b>", "Lo que se guarda en el disco: lo que ocupa el vídeo"],
+           ["Tu amigo", "<b>Decodificador</b> (<i>decode</i>)", "Con los ficheros, vuelve a montar las imágenes"],
+           ["Su pizarra", "<b>Frame reconstruido</b>", "La imagen que se ve al final, parecida a la original"],
+           ["El dinero de la llamada", "<b>Tasa</b> (bits por píxel)", "Cuanto más baja, mejor"],
+           ["Lo que falla la pizarra", "<b>Error</b> (RMSE)", "Cuanto más bajo, mejor"]],
+          [42 * mm, 48 * mm, CW - 90 * mm]),
+    PageBreak(),
+    P("¿Funciona? Esto es lo que ocupa cada frame, medido", "h2"),
+    P("Cada barra es un frame de <i>mobile</i>. En dorado, los que se describen enteros (<b>I</b>); en verde, los que solo "
+      "cuentan cambios (<b>P</b>). Cuanto más baja la barra, menos ocupa."),
+    bars_real("III", BYTES_III, ALL_I, "todo entero\n1 013 KB en total"), Spacer(1, 4),
+    bars_real("Paso 2", BYTES_P2, IP, "solo los cambios\n826 KB (−18,5 %)"), Spacer(1, 4),
+    bars_real("Paso 3", BYTES_P3, IP, "cambios y flechas\n587 KB (−42,1 %)"),
+    P("32 frames, q = 32. Los tres se ven casi igual de bien: el error es 14,45, 14,46 y 14,12.", "cap"),
+    Spacer(1, 8),
+    futbol("En los tres casos la pizarra del amigo acaba casi igual. Lo que cambia es <b>la factura del teléfono</b>: con el "
+           "paso 3 pagas algo más de la mitad que con III.", "EN LA HISTORIA"),
+    Spacer(1, 10),
+]
+
+# 2. Restar
+story += [KeepTogether(section(2, "La idea básica", "Una imagen es una tabla de números",
+                 "Para el ordenador no hay jugadores ni pelotas: hay números. Y los números se pueden restar.") + [
+    P("Cada <b>píxel</b> es un puntito de la imagen. En blanco y negro sería un número de 0 (negro) a 255 (blanco). En color son "
+      "tres (rojo, verde y azul), pero con uno se entiende igual."),
+    P("Una imagen de <i>mobile</i> tiene 352 × 288 = <b>101 376 píxeles</b>. Aquí, un trocito de 4 × 4 en el que algo claro "
+      "aparece por la derecha:"),
+    subtract_diagram([[50, 50, 50, 50], [50, 50, 50, 50], [50, 50, 50, 50], [100, 100, 100, 100]],
+                     [[50, 50, 50, 50], [50, 50, 50, 200], [50, 50, 50, 200], [100, 100, 103, 100]], cell=22)]),
+    Spacer(1, 5),
+    P("Se resta <b>cada casilla con la que ocupa su mismo sitio</b> en la otra foto: 103 − 100 = 3, 200 − 50 = 150. Todas a la "
+      "vez. El resultado, el <b>residuo</b>, es otra tabla igual de grande, pero llena de ceros."),
+    ojo("Si la tabla del residuo tiene el mismo tamaño, ¿qué se gana? Que <b>los ceros casi no cuestan</b>. «Todo igual menos "
+        "tres fichas» es una frase corta. Describir 101 376 números distintos, uno por uno, no.", "LA PREGUNTA CLAVE"),
     PageBreak(),
 ]
 
-# 2. Cómo se mide
-story += section(2, "Cómo se mide", "Precio y calidad: la curva tasa-distorsión",
-                 "Para saber si IPP es mejor que III hacen falta dos números y una gráfica. Esto es lo que se le enseña al "
-                 "profesor en cada paso.")
-fs = frames_strip()
+# 3. El viaje
+story += section(3, "El viaje de un frame P", "Cuatro palabras y ocho pasos",
+                 "Si dominas esta página, dominas el proyecto. Seguimos un bloque de 64 píxeles que valían 190 y ahora valen 200.")
 story += [
-    grid([("Tasa (R) · bits por píxel (BPP)",
-           "Lo que ocupa el vídeo comprimido, repartido entre todos sus píxeles. Sin comprimir, un píxel ocupa 24 bits "
-           "(8 por cada color). <b>Menos es mejor.</b><br/><br/><font color='#17643A'><b>Fútbol:</b> el precio de la "
-           "entrada. Cuanto más barata, mejor.</font>", GRASS_L),
-          ("Distorsión (D) · RMSE",
-           "El error medio entre el vídeo original y el descomprimido, en una escala de 0 a 255. 0 sería una copia "
-           "perfecta. <b>Menos es mejor.</b><br/><br/><font color='#17643A'><b>Fútbol:</b> verlo por la tele frente a "
-           "verlo en el estadio. Cuanto más se parezca, menor RMSE.</font>", GRASS_L),
-          ("Paso de cuantización (q) · el mando",
-           "No es un resultado: lo eliges tú (<b>-q 32</b>). Con q grande se redondea más: ocupa menos pero hay más "
-           "error.<br/><br/><font color='#17643A'><b>Fútbol:</b> apuntar dónde está cada jugador. Con q pequeño, al "
-           "centímetro (muchas cifras, muy preciso); con q grande, «por la banda izquierda» (pocas cifras, impreciso)."
-           "</font>", GOLD_L),
-          ("J = R + λ·D · la nota del entrenador",
-           "Junta las dos cosas en una sola nota. λ dice cuánto pesa la calidad frente a los bits. IPP la usará para "
-           "tomar decisiones por dentro (paso 5).<br/><br/><font color='#17643A'><b>Fútbol:</b> λ alto = «quiero jugar "
-           "bonito aunque cueste»; λ bajo = «quiero ahorrar aunque juguemos peor».</font>", GOLD_L)]),
+    table([["Palabra", "Qué es", "En la historia", "Ejemplo"],
+           ["Original", "La imagen de verdad", "El campo", "200"],
+           ["Predicción", "Lo que esperamos antes de mirar: la imagen anterior reconstruida", "Lo que ya hay en la pizarra", "190"],
+           ["Residuo", "Original menos predicción. <b>Es lo que se comprime</b>", "Lo que hay que contar", "10"],
+           ["Reconstruido", "Predicción más residuo descomprimido", "La pizarra después de tu llamada", "198"]],
+          [27 * mm, 62 * mm, 52 * mm, CW - 141 * mm]),
+    Spacer(1, 8), route_diagram(), Spacer(1, 6),
+    P("Las cuatro dudas típicas", "h2"),
+    grid([("¿Qué se guarda en P, el 10 o el 138?", "Ninguno de los dos. Se guarda lo que sale <b>al final</b> de la cadena: "
+           "«un 2 y 63 ceros». Es la receta para volver a fabricar el residuo, no el residuo tal cual.", GOLD_L),
+          ("¿Para qué se suma 128?", "Es un truco: la cadena espera números alrededor de 128, y los del residuo están "
+           "alrededor de 0. Se suma al entrar y se resta al salir. <b>No cambia nada.</b>", BG),
+          ("¿Por qué sale 198 y no 200?", "Porque la cadena <b>redondea</b>, y lo que se pierde al redondear no vuelve. "
+           "Si apuntas 9,7 como 10, luego no sabes que era 9,7.", BG),
+          ("¿El P es la predicción?", "No. Se llama P porque <b>parte de</b> una predicción, pero esta no va dentro: el "
+           "decodificador ya la tiene, porque es su imagen anterior.", BG)]),
+    PageBreak(),
 ]
-chart_side = [P("<b>La curva de III</b>, medida en el paso 0:", "body"),
-              P("Cada punto es una ejecución con una q distinta. A la izquierda y arriba, poco espacio y mucho error; "
-                "a la derecha y abajo, mucho espacio y poco error. El círculo dorado es el punto del enunciado: "
-                "<b>2,50 bpp con RMSE 14,45</b>.", "body"),
-              futbol("Es como comparar equipos por puntos y presupuesto: el mejor consigue más con el mismo dinero. "
-                     "<b>IPP tiene que dejar su curva por debajo de la de III</b>: menos error con los mismos bits.",
-                     width=CW * .4)]
+
+# 4. La cadena
+story += section(4, "Dentro de la cadena", "Cómo se hace pequeño un mensaje",
+                 "La cadena de VCF tiene cuatro máquinas en fila. IPP las usa tal como están: son las mismas de III.")
+story += [
+    block_diagram(), P("Números reales: un bloque de 8 × 8 pasado por la cadena de VCF con q = 32.", "cap"), Spacer(1, 6),
+    table([["Máquina", "Qué hace", "En la historia", "¿Pierde calidad?"],
+           ["1. Color", "Separa el brillo del color", "Primero dices dónde está cada uno; el color de las botas, después", "Casi nada"],
+           ["2. DCT", "Mira cada bloque de 8 × 8 y lo resume: primero lo general y luego los detalles",
+            "En vez de decir once veces «ha avanzado 10 metros», dices «<b>todo el equipo</b> ha avanzado 10 metros»", "Casi nada"],
+           ["3. Cuantización (q)", "Divide entre q y quita los decimales: 80 / 32 = 2,5 → <b>2</b>",
+            "Redondeas: «<b>unos</b> 10 metros». Lo que casi no se mueve, ni lo mencionas", "<b>Sí, aquí</b>"],
+           ["4. Compresor", "Escribe en pocos bytes lo que se repite (TIFF, SCAAC)",
+            "Abreviaturas: lo que más repites, con la palabra más corta", "Nada: es como un ZIP"]],
+          [31 * mm, 52 * mm, 61 * mm, CW - 144 * mm]),
+    Spacer(1, 6),
+    P("Después de la DCT, <b>los números ya no son de un píxel, sino del bloque entero</b>. Ese 2 significa: «los 64 píxeles han "
+      "subido más o menos lo mismo». Un número en vez de 64."),
+    P("¿Y si solo cambia un píxel?", "h2"),
+    table([["Qué cambia (con q = 32)", "Qué se guarda", "En la historia"],
+           ["Los 64 píxeles, en 10", "Un 2 y 63 ceros", "Todo el equipo avanza: lo cuentas con una frase"],
+           ["Un solo píxel, en 10", "Todo ceros: el cambio se pierde", "Uno da un pasito: ni lo mencionas, nadie lo nota"],
+           ["Un solo píxel, en 200", "Varios números pequeños", "Uno cruza el campo corriendo: eso sí hay que contarlo"]],
+          [48 * mm, 52 * mm, CW - 100 * mm]),
+    PageBreak(),
+]
+
+# 5. Medir
+story += section(5, "Poner nota", "La factura, el error y el mando q",
+                 "Cada vez que probamos algo miramos dos números: cuánto ocupa y cuánto falla. Los dos, cuanto más bajos, mejor.")
+story += [
+    grid([("Tasa: bits por píxel (BPP)", "Lo que ocupa el vídeo, repartido entre todos sus píxeles. Sin comprimir son 24. III, con "
+           "q = 32, usa 2,50.<br/><br/><font color='#17643A'><b>La factura del teléfono.</b></font>", GRASS_L),
+          ("Error: RMSE", "Lo que se aleja de media cada píxel reconstruido del original, contando todos los frames. 0 sería "
+           "perfecto.<br/><br/><font color='#17643A'><b>Lo mal colocadas que quedan las fichas de la pizarra.</b></font>", GRASS_L)]),
+    boxed([P("El mando: q", "cardt"), Spacer(1, 3),
+           P("La q la eliges tú. Dice cuánto se redondea. <font color='#17643A'><b>q pequeña:</b> «ha avanzado 9 metros y 70 "
+             "centímetros», muchas palabras y pizarra exacta. <b>q grande:</b> «ha subido un poco», pocas palabras y pizarra "
+             "aproximada.</font> No hay una q buena: por eso se prueban varias y se dibuja una curva.", "card")], GOLD_L, GOLD),
+    Spacer(1, 8),
+]
+chart_side = [P("<b>Cómo se lee la curva</b>", "body"),
+              P("Cada punto es una prueba con una q distinta. Hacia la <b>izquierda</b>, ocupa menos. Hacia <b>abajo</b>, "
+                "falla menos.", "body"),
+              P("Lo bueno está <b>abajo a la izquierda</b>: barato y bien.", "body"),
+              P("La de la gráfica es la de III, el equipo a batir. <b>Ganar es dejar nuestra curva por debajo de la suya.</b>", "body"),
+              P("El círculo dorado es q = 32: 2,50 bpp y RMSE 14,45.", "small")]
 t = Table([[rd_chart(), chart_side]], colWidths=[CW * .59, CW * .41])
 t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
 story += [t]
+fs = frames_strip()
 if fs:
-    story += [Spacer(1, 4), KeepTogether([P("Qué significa la q en la imagen (recorte del frame 0, ampliado):", "small"),
-                                          Spacer(1, 3), fs])]
-story += [PageBreak()]
-
-# 3. Por qué se puede comprimir
-story += section(3, "Las cuatro trampas", "Por qué se puede comprimir un vídeo",
-                 "Comprimir es aprovechar que la información se repite o que no hace falta. Se llaman redundancias, y "
-                 "hay cuatro.")
+    story += [Spacer(1, 2), fs]
 story += [
-    grid([("Espacial", "Los píxeles vecinos se parecen.<br/><br/><font color='#17643A'><b>Fútbol:</b> casi todo el "
-                       "campo es del mismo verde. En vez de describir cada brizna, dices «verde de aquí hasta allí».</font>"
-                       "<br/><br/><b>Lo aprovecha:</b> la transformada (DCT).", BG),
-          ("Estadística", "Unos valores salen mucho más que otros.<br/><br/><font color='#17643A'><b>Fútbol:</b> el "
-                          "narrador llama «Leo» al que más toca el balón, no por su nombre completo: lo frecuente, con "
-                          "nombre corto.</font><br/><br/><b>Lo aprovecha:</b> el codificador entrópico (TIFF, Huffman...).", BG),
-          ("Perceptual", "Hay detalles que el ojo no nota.<br/><br/><font color='#17643A'><b>Fútbol:</b> desde la grada "
-                         "no ves los cordones de las botas: no hace falta guardarlos.</font><br/><br/><b>Lo aprovecha:</b> "
-                         "la cuantización (la q).", BG),
-          ("Temporal", "Los frames seguidos se parecen.<br/><br/><font color='#17643A'><b>Fútbol:</b> entre dos fotos "
-                       "seguidas, el estadio, la grada y las porterías no se mueven; solo el balón y algunos jugadores."
-                       "</font><br/><br/><b>Lo aprovecha:</b> <font color='#C2410C'><b>IPP. III no.</b></font>", GOLD_L)]),
-    P("La cadena 2D de VCF: lo que se hace con cada imagen", "h2"),
-    P("III (y, dentro de IPP, cada frame o residuo) pasa por cuatro módulos. Cada uno se elige con una opción:"),
-    pipeline(),
-    futbol("Es como preparar la bolsa del equipo para un viaje: <b>separas</b> la ropa por tipos (brillo y color, "
-           "porque el ojo es más sensible al brillo), la <b>ordenas</b> por importancia (la DCT deja lo importante "
-           "arriba), <b>dejas en casa</b> lo que no vas a usar (la cuantización tira los detalles que no se ven) y lo "
-           "<b>envasas al vacío</b> (el codificador entrópico)."),
-    Spacer(1, 4),
-    dato("IPP <b>no reinventa</b> esta cadena: la reutiliza tal cual. Lo nuevo de IPP es lo que pasa <b>antes</b>: "
-         "decidir qué se le entrega (el frame entero o solo lo que ha cambiado)."),
     PageBreak(),
-]
-
-# 4. Infraestructura
-story += section(4, "Lo que hemos hecho (1)", "Preparar el campo de juego",
-                 "Antes de jugar hay que tener el campo, el reglamento y el vestuario listos. Esto es lo que montamos en "
-                 "las primeras sesiones.")
-story += [
-    git_diagram(), Spacer(1, 6),
-    futbol("El repositorio del profesor es <b>el reglamento oficial</b>: nadie lo toca. Tu fork es tu copia en GitHub. "
-           "Dentro, <b>main</b> es una fotocopia limpia del reglamento y <b>ipp</b> es <b>tu libro de jugadas</b>, donde "
-           "trabajamos. Portátil y sobremesa son <b>dos vestuarios</b>: con <b>push</b> subes la pizarra a GitHub y con "
-           "<b>pull</b> la bajas en el otro, para que los dos tengan siempre la misma."),
-    P("Las piezas", "h2"),
-    table([["Pieza", "Qué es", "Comparación"],
-           ["Entorno <i>envs/VCF</i>", "Python con todas las librerías de VCF, fuera del repo, en los dos PCs", "La equipación: igual en los dos vestuarios"],
-           ["Remoto <i>upstream</i>", "Enlace al repo del profesor, solo para leer", "Consultar el reglamento sin poder tacharlo"],
-           ["<i>CLAUDE.md</i> y diario", "Estado del proyecto, decisiones y lo hecho en cada sesión", "El acta y la libreta del entrenador, para que el ayudante del otro vestuario sepa cómo va"],
-           ["Sincronizar con el profesor", "Traer sus cambios (III con 32 frames, RISE...) a main y a ipp", "Leer las actualizaciones del reglamento antes del partido"]],
-          [36 * mm, 70 * mm, CW - 106 * mm]),
-    P("El requisito más importante: que funcione en Linux", "h2"),
-    P("El profesor ejecutará el notebook en Linux. Por eso <b>IPP.ipynb</b> no usa ningún comando de Windows ni de Linux: "
-      "todo es Python."),
-    *bullets(["Si está suelto (sin VCF al lado), <b>se descarga el VCF del profesor</b> y sus librerías él solo.",
-              "Los frames se extraen con <b>PyAV</b> en vez de ffmpeg: comprobado que salen idénticos, píxel a píxel.",
-              "Trabaja en <b>/tmp</b>, como los notebooks del profesor (en Windows, C:\\tmp).",
-              "Probado en Windows (dentro del repo y suelto) y en <b>Linux con Google Colab</b>: mismos resultados."]),
-    futbol("El partido final se juega <b>en el campo del profesor</b> (Linux). Un equipo que solo sabe jugar en casa no "
-           "sirve: hay que jugar igual en cualquier estadio. Colab fue el <b>amistoso en campo neutral</b> antes de la final."),
-    PageBreak(),
-]
-
-# 5. Paso 0
-story += section(5, "Lo que hemos hecho (2) · Paso 0", "La marca a batir: medir III",
-                 "Antes de entrenar a tu equipo, miras qué marca tiene el rival. Eso es el paso 0.")
-story += [
-    table([["q", "Tasa (bits/píxel)", "Error (RMSE)", "Lectura"],
-           ["8", "6,24", "5,26", "Se ve casi perfecto, pero ocupa mucho"],
-           ["16", "4,14", "8,80", ""],
-           ["32", "<b>2,50</b>", "<b>14,45</b>", "<b>El punto del enunciado: coincide exactamente</b>"],
-           ["64", "1,29", "22,80", ""],
-           ["128", "0,55", "33,60", "Ocupa 11 veces menos que con q = 8, pero se ven los bloques"]],
-          [16 * mm, 32 * mm, 28 * mm, CW - 76 * mm]),
-    Spacer(1, 8),
-    grid([("Qué hicimos", "Descargar <i>mobile</i>, extraer 32 frames, ejecutar III con la cadena por defecto y "
-                          "repetirlo con 9 valores de q para dibujar su curva. Verificado en los dos PCs y en Linux.", BG),
-          ("Lo que descubrimos", "Con q = 32, <b>todos los frames ocupan casi lo mismo (~31,5 KB)</b>, aunque se "
-                                 "parezcan muchísimo al anterior. III no aprovecha la redundancia temporal: ese es el "
-                                 "margen de IPP.", GOLD_L)]),
-    futbol("La tabla es la <b>clasificación del rival</b>. Cada fila es un partido de III con una q distinta. Nuestro "
-           "objetivo: para cada «presupuesto» (bits por píxel), conseguir menos error que él."),
+    P("Cómo leer los números del notebook", "h2"),
+    P("Cuando salga un número y no sepas qué es, mira de cuál de estos tres tipos es:"),
+    table([["Si pone...", "Habla de...", "¿Está guardado en el fichero?"],
+           ["bytes, bits/píxel", "Lo que ocupa", "Sí: es el tamaño de lo guardado"],
+           ["RMSE", "El error frente al original", "No, es una nota que se pone al final"],
+           ["Desviación típica, energía", "Cuánto residuo queda por contar. Más bajo, más fácil de comprimir",
+            "No, es solo para entender por qué se ahorra"]],
+          [46 * mm, 72 * mm, CW - 118 * mm]),
+    Spacer(1, 5),
+    P("Ejemplo del notebook: <b>«frame = 82,4, residuo = 29,1»</b>. Los números del frame son muy variados (blancos, negros, "
+      "rojos...). Los del residuo se parecen mucho más entre sí, porque casi todos rondan el 0. Más parecidos, más baratos de contar."),
     Spacer(1, 10),
 ]
-story += section(6, "Lo que hemos hecho (3) · Paso 1", "El esqueleto de IPP",
-                 "Crear IPP como un códec más de VCF, con grupos de frames (GOP), pero sin cambiar todavía cómo se "
-                 "codifica cada frame.")
+
+# 6. Pasos 0 y 1
+story += section(6, "Lo que hemos hecho", "Pasos 0 y 1: el rival y el esqueleto",
+                 "Antes de jugar, mirar qué marca tiene el rival y tener el equipo montado.")
 story += [
-    P("Cómo arranca cualquier códec de VCF", "h2"), vcf_flow(),
-    P("Cada módulo, al cargarse, apunta sus opciones en la «alineación» (por eso <b>-h</b> muestra las de toda la "
-      "cadena). <b>main.main()</b> hace de árbitro: crea el códec y llama a <b>encode()</b> o <b>decode()</b>. Al "
-      "final, <b>bye()</b> redacta el acta con el BPP y el RMSE.", "small"),
-    P("Los GOP: grupos de frames", "h2"), gop_strip(),
-    futbol("Un GOP es como una fase del partido que empieza con <b>saque de centro</b> (frame <b>I</b>: todo desde cero) "
-           "y sigue con <b>jugadas que parten de la anterior</b> (frames <b>P</b>). Con <b>-G 16</b> hay saque de centro "
-           "cada 16 frames; con <b>-G 1</b>, en cada frame, que es justo lo que hace III.<br/>"
-           "¿Por qué no hacer todo P? Si se pierde una foto, o quieres saltar a la mitad del vídeo, necesitas un saque de "
-           "centro cerca para retomar el juego."),
-    P("IPP.py, en cuatro trozos dentro del notebook", "h2"),
-    table([["Trozo", "Qué hace"],
-           ["1. Opciones", "-T (códec 2D), -N (frames, 32) y la nueva <b>-G</b> (tamaño del GOP, 16 por defecto)"],
-           ["2. Códec 2D", "Carga la cadena elegida y ajusta la ayuda para hablar de secuencias, no de una imagen"],
-           ["3. Codificador", "Frame i: <b>I si i % G == 0</b>, P si no. Por ahora codifica los dos igual. Guarda en el manifest el tipo de cada frame (IPPPP...)"],
-           ["4. Decodificador", "Lee el manifest, descomprime los frames y prepara los datos para el acta (bye)"]],
-          [32 * mm, CW - 32 * mm]),
+    grid([("Paso 0 · Medir a III", "Ejecutamos III, el códec del profesor que describe todo entero, y apuntamos su curva. Con "
+           "q = 32 sale lo mismo que en el enunciado, así que medimos bien.<br/><br/><font color='#17643A'><b>Saber cuánto paga "
+           "de teléfono el que lo cuenta todo.</b></font>", BG),
+          ("Paso 1 · Montar IPP", "Creamos nuestro códec, con sus opciones y con los frames repartidos en I y P, pero sin ahorrar "
+           "todavía: los P se guardaban enteros.<br/><br/><font color='#17643A'><b>Tener teléfono, narrador y amigo, y comprobar "
+           "que la llamada funciona.</b></font>", BG)]),
+    P("I y P: cuándo se cuenta todo y cuándo solo los cambios", "h2"),
+    gop_strip(),
+    P("Cada <b>GOP</b> es un grupo que empieza con un frame <b>I</b> (el campo entero, sin depender de nada) y sigue con frames "
+      "<b>P</b> (solo cambios). Con <b>-G 16</b>, que es lo que pide la rúbrica, hay un I y quince P."),
+    futbol("¿Y por qué no describir el campo entero solo una vez, al principio? Porque si tu amigo se conecta a mitad del "
+           "partido, o se le cae una ficha, necesita que <b>de vez en cuando repases el campo entero</b> para ponerse al día.",
+           "EN LA HISTORIA"),
     Spacer(1, 6),
-    P("La prueba del paso 1", "h2"),
-    table([["Prueba", "Resultado"],
-           ["IPP -G 1 frente a III (q = 32)", "Mismos 64 ficheros byte a byte, mismos 32 frames píxel a píxel, mismo BPP y RMSE"],
-           ["IPP -G 16 frente a III", "Idéntico (los P aún se codifican como I)"],
-           ["Otra cadena (DWT + PNG)", "320 ficheros idénticos"],
-           ["Linux (Colab)", "Mismos resultados que en Windows"]],
-          [52 * mm, CW - 52 * mm]),
-    Spacer(1, 6),
-    futbol("Antes de cambiar la táctica, compruebas que el equipo nuevo, con la misma alineación, juega <b>exactamente "
-           "igual</b> que el viejo. Si luego algo falla, sabrás que es por la táctica nueva y no por el equipo."),
+    dato("La prueba del paso 1 fue que IPP diera <b>exactamente los mismos ficheros que III</b>. Primero se comprueba que el "
+         "equipo nuevo juega igual que el viejo; luego se cambia la táctica. Así, si algo falla, sabes que es por la táctica."),
     PageBreak(),
 ]
 
-# 7. El bucle cerrado
-story += section(7, "El corazón de IPP", "El esquema del codificador",
-                 "Así funcionará IPP cuando esté completo. Los pasos 2 a 5 van construyendo cada caja.")
+# 7. Paso 2
+story += section(7, "Lo que hemos hecho", "Paso 2: contar solo los cambios",
+                 "Los frames P dejan de guardarse enteros. Se guarda el residuo: la foto de ahora menos la de antes.")
+im = residue_image()
+if im:
+    story += [im, Spacer(1, 4)]
 story += [
-    loop_diagram(), Spacer(1, 6),
-    *bullets(["Llega el <b>frame n</b>. Se le resta la <b>predicción</b> (lo que creemos que va a ser) y queda el "
-              "<b>residuo</b>: lo que ha cambiado.",
-              "El residuo se comprime con la <b>misma cadena 2D que III</b> y se guarda junto con los vectores de movimiento.",
-              "El codificador también <b>decodifica</b> lo que acaba de guardar: así obtiene el frame tal y como lo verá el "
-              "decodificador (el <b>reconstruido</b>).",
-              "Con ese frame reconstruido se predice el siguiente: es el <b>bucle cerrado</b>."]),
-    futbol("Es un <b>narrador de radio</b>. Para contar solo los cambios («el balón pasa a la derecha»), tiene que partir de "
-           "lo que el oyente ya tiene en la cabeza, no de lo que él ve en el campo. Si se basara en lo que ve, cada "
-           "pequeño malentendido se iría sumando jugada tras jugada, como en el <b>teléfono escacharrado</b>. Eso es el "
-           "<b>drift</b>, y el bucle cerrado lo evita."),
-    P("Un ejemplo con números", "h2"),
-    table([["", "Valores de 5 píxeles", "Qué pasa"],
-           ["Frame 1 original", "10 · 10 · <b>200</b> · 10 · 10", "Un punto brillante"],
-           ["Frame 1 reconstruido", "10 · 10 · <b>198</b> · 10 · 10", "La compresión pierde un poco"],
-           ["Frame 2 original", "10 · 10 · 10 · <b>200</b> · 10", "El punto se mueve una posición"],
-           ["Residuo sin movimiento (paso 2)", "0 · 0 · <b>−188</b> · <b>190</b> · 0", "Dos números grandes, uno negativo"],
-           ["Residuo con movimiento (paso 3)", "0 · 0 · 0 · <b>2</b> · 0  + vector «+1»", "Casi todo ceros: ocupa poquísimo"],
-           ["El decodificador", "198 + 2 = <b>200</b>", "Exacto, porque se predijo con 198 y no con 200"]],
-          [44 * mm, 58 * mm, CW - 102 * mm]),
+    P("El papel blanco del calendario se ve gris liso porque blanco menos blanco da 0. La pelota deja un contorno porque se ha "
+      "movido: ahí se restan píxeles de la pelota con píxeles del fondo, y salen números grandes."),
+    P("La segunda pizarra: el bucle cerrado", "h2"),
+    P("Tu amigo no ve el campo. Solo tiene su pizarra, que ya lleva pequeños errores de tus redondeos. Si le dices «el rojo, 10 "
+      "metros más», él los suma <b>a lo que tiene en la pizarra</b>, no a lo que hay en el campo."),
+    futbol("La solución es que tú lleves <b>una copia exacta de la pizarra de tu amigo</b>. Cada vez que hablas, mueves también "
+           "tu copia. Y para la siguiente frase no comparas el campo de ahora con el de antes, sino con <b>esa copia</b>. Si "
+           "quedó 2 metros corta, en la siguiente frase lo corriges sin darte cuenta.", "EN LA HISTORIA"),
+    Spacer(1, 6),
+    P("Con números: un bloque que valía 190 sube de 10 en 10. Con q = 32, cada residuo se redondea hacia abajo, de 4 en 4."),
+    table([["Frame", "Original", "Con bucle cerrado: resto contra la pizarra", "Sin él: resto contra el original anterior"],
+           ["1", "200", "200 − 190 = 10 → llega 8 → <b>198</b>", "200 − 190 = 10 → llega 8 → <b>198</b>"],
+           ["2", "210", "210 − <b>198</b> = 12 → llega 12 → <b>210</b>", "210 − 200 = 10 → llega 8 → <b>206</b>"],
+           ["3", "220", "220 − <b>210</b> = 10 → llega 8 → <b>218</b>", "220 − 210 = 10 → llega 8 → <b>214</b>"],
+           ["4", "230", "230 − <b>218</b> = 12 → llega 12 → <b>230</b>", "230 − 220 = 10 → llega 8 → <b>222</b>"]],
+          [15 * mm, 18 * mm, (CW - 33 * mm) / 2, (CW - 33 * mm) / 2]),
+    Spacer(1, 6), drift_chart(),
+    P("Ese error que crece se llama <i>drift</i>. Es el teléfono escacharrado.", "cap"),
+    PageBreak(),
+    P("Qué hemos conseguido con el paso 2", "h2"),
+    table([["Comprobación", "Resultado", "Qué demuestra"],
+           ["Copia de la pizarra", "30 de 30 iguales", "Narrador y amigo tienen exactamente la misma imagen"],
+           ["Vídeo quieto (la misma foto 8 veces)", "31 470 bytes la primera, 640 las últimas", "Si nada cambia, casi no se gasta"],
+           ["mobile con q = 32", "<b>18,5 % menos</b> que III, con el mismo error", "Contar solo los cambios compensa"]],
+          [52 * mm, 58 * mm, CW - 110 * mm]),
+    Spacer(1, 5),
+    ojo("¿Por qué solo un 18,5 %? Porque en <i>mobile</i> <b>casi todo se mueve</b> un poco. Decir «aquí ya no hay pelota, ahora "
+        "hay fondo; y aquí ya no hay fondo, ahora hay pelota» sale caro. Sería mejor decir «la pelota se ha movido». Eso es el "
+        "paso 3.", "LO QUE FALTABA"),
+    Spacer(1, 12),
+]
+
+# 8. Paso 3
+story += section(8, "Lo que hemos hecho", "Paso 3: las flechas de la pizarra",
+                 "En vez de contar cada cambio, se dice de dónde viene cada zona de la imagen.")
+story += [
+    pitch_blocks(),
+    P("Se parte la imagen en cuadros de 16 × 16 píxeles. Para cada uno, el codificador busca <b>dónde estaba ese trozo en la foto "
+      "anterior</b> y lo apunta con una flecha, el <b>vector de movimiento</b>. La predicción se monta copiando los trozos desde "
+      "donde dicen las flechas, y el residuo es solo lo que aún no cuadra."),
+    futbol("«<b>La zona del 9 se ha movido 3 metros a la derecha</b>, y además el 9 ha levantado un brazo». La primera parte es "
+           "la flecha; la segunda, el residuo. Mucho más corto que describir cómo queda cada hueco del campo.", "EN LA HISTORIA"),
+    PageBreak(),
+    P("Cómo se elige la flecha: el juego de los parecidos", "h2"),
+    P("Se prueba el cuadro en cada sitio posible, hasta 8 píxeles en cada dirección: 289 pruebas. En cada una se restan los "
+      "píxeles y se suman las diferencias, sin signo. Esa suma es la <b>SAD</b>, y <b>gana la más pequeña</b>. Con un cuadro de "
+      "2 × 2:"),
+    sad_diagram(), Spacer(1, 6),
+    futbol("Es buscar a un jugador en la foto anterior: miras por los alrededores de donde está ahora hasta dar con el que más "
+           "se le parece. <b>Solo busca el narrador.</b> El amigo recibe la flecha ya hecha y mueve la ficha; por eso decodificar "
+           "es mucho más rápido que codificar.", "EN LA HISTORIA"),
+    Spacer(1, 6),
+]
+im = real_images()
+if im:
+    story += [KeepTogether([P("En el vídeo de verdad (frame 10)", "h2"), im])]
+story += [
+    Spacer(1, 4),
+    P("Mira la pelota roja: sin flechas deja un contorno muy marcado; con flechas casi desaparece. El residuo que queda (su "
+      "«energía») baja de unos 895 a 514."),
+    KeepTogether([P("Qué hemos conseguido con el paso 3", "h2"),
+    table([["Comprobación", "Resultado"],
+           ["Sin buscar movimiento (-S 0)", "Sale lo mismo que en el paso 2: no hemos roto nada"],
+           ["Vídeo fabricado con un movimiento conocido", "Acierta el 96 % de las flechas"],
+           ["mobile con q = 32", "<b>42,1 % menos</b> que III y con algo menos de error (14,12 frente a 14,45)"]],
+          [70 * mm, CW - 70 * mm])]),
     PageBreak(),
 ]
 
-# 8. Lo que viene
-story += section(8, "Lo que viene", "Los pasos 2 a 7",
-                 "Cada paso añade una sola cosa y se mide, para saber cuánto gana cada idea. Al profesor le pareció bien "
-                 "este reparto.")
+# 9. Paso 4
+story += section(9, "Lo siguiente", "Paso 4: contar las flechas con menos palabras",
+                 "Las flechas ahorran mucho residuo, pero también hay que mandarlas, y ahora se mandan de la forma más torpe.")
+story += [
+    P("El problema", "h2"),
+    P("Cada frame P lleva 396 flechas, y cada una se guarda con 2 bytes, pase lo que pase: <b>792 bytes por frame</b>, aunque "
+      "todas sean iguales. Cuando el residuo es grande casi no se nota. Pero con q alta, o con un compresor mejor, el residuo "
+      "encoge y las flechas no:"),
+    share_bars(),
+    P("Parte del fichero que ocupan las flechas. Medido con 32 frames (TIFF) y con los 300 (SCAAC).", "cap"),
+    P("La idea: los vecinos se mueven juntos", "h2"),
+    P("Si una zona del calendario baja, la de al lado también: es el mismo calendario. Lo hemos medido en nuestras flechas: "
+      "<b>la mitad (50 %) son idénticas a la de su izquierda, y el 90 % se diferencian en 1 píxel o menos</b>. Así que, en vez de "
+      "mandar cada flecha, se manda <b>en qué se diferencia de la de al lado</b>:"),
+    vectors_diagram(), Spacer(1, 6),
+    futbol("La defensa sube en línea. En vez de decir «el lateral, 1 metro a la derecha; el central, 1 metro a la derecha; el "
+           "otro central, 1 metro a la derecha...», dices «<b>el lateral, 1 metro a la derecha; los demás, igual</b>». Y para "
+           "«igual», que es lo que más vas a repetir, usas la palabra más corta que tengas.", "EN LA HISTORIA"),
+    PageBreak(),
+    P("Los pasos, uno a uno", "h2"),
+    table([["", "Codificador", "Decodificador"],
+           ["1", "Mira la flecha de la zona vecina, que ya está contada", "Mira la misma flecha vecina, que ya la tiene"],
+           ["2", "Resta: flecha − vecina = <b>diferencia</b>", "Lee la diferencia"],
+           ["3", "Comprime todas las diferencias juntas", "Suma: vecina + diferencia = <b>flecha</b>"]],
+          [10 * mm, (CW - 10 * mm) / 2, (CW - 10 * mm) / 2]),
+    Spacer(1, 6),
+    dato("¿Te suena? Es <b>el mismo truco del paso 2</b>: predecir, restar y guardar solo la diferencia. Allí la predicción era la "
+         "foto anterior; aquí es la flecha vecina. Con una ventaja: las flechas <b>no se redondean</b>, así que el amigo las "
+         "recupera exactas y la imagen no cambia nada. Solo baja la factura.", "LO MISMO, EN PEQUEÑO"),
+    Spacer(1, 8),
+    grid([("Qué vamos a decidir", "Con qué vecina comparar: la de la izquierda, la de arriba o una mezcla de varias. Las "
+           "probaremos y nos quedaremos con la que menos ocupe.", BG),
+          ("Con qué se comprime", "Con un compresor que VCF ya tenga, como <b>SCAAC</b>. La rúbrica da 2 puntos por reutilizar y "
+           "penaliza volver a programar lo que ya existe.", GOLD_L),
+          ("Cómo sabremos que está bien", "La imagen tiene que salir <b>idéntica</b> a la del paso 3 y el fichero, más pequeño. Si "
+           "cambia un solo píxel, hay un error.", BG),
+          ("Qué esperamos", "Que se note sobre todo con q alta, donde las flechas pesan más. <b>Cuánto exactamente no lo sabemos "
+           "todavía</b>: se medirá con y sin el paso 4.", BG)]),
+    Spacer(1, 8),
+    P("Dónde estamos en la liga", "h2"),
+    P("La nota de eficiencia (3 puntos) sale de comparar IPP con <b>H.264</b>, el códec de vídeo profesional. Se mira cuántas "
+      "veces lo que gasta él necesitamos nosotros para verse igual. Con los 300 frames y las flechas aún sin comprimir:"),
+    table([["Equipo", "Veces lo que gasta H.264", "Puntos"],
+           ["Mejor ejemplo del profesor", "1,28", "3"],
+           ["<b>IPP hoy, con SCAAC</b>", "<b>3,30</b>", "<b>1,5</b>"],
+           ["Ejemplo sencillo del profesor", "5,15", "1"],
+           ["IPP hoy, con TIFF", "5,26", "1"]],
+          [72 * mm, 60 * mm, CW - 132 * mm]),
+    PageBreak(),
+]
+
+# 10. Pasos 5 a 7 (sin cambios)
+story += section(10, "Más adelante", "Los pasos 5 a 7",
+                 "Solo un resumen. Los explicaremos con este mismo detalle cuando lleguemos.")
 story += [progress(), Spacer(1, 6)]
 future = [
-    ("2", "Frames P sin movimiento",
-     "Cada frame P guarda solo su diferencia con el frame anterior reconstruido. Hay que resolver los <b>residuos con "
-     "signo</b> (de −255 a 255) para pasárselos a la cadena 2D.",
-     "Es como la <b>diferencia de goles</b>: puede ser +3 o −2. Los compresores de imagen son un marcador que solo "
-     "admite de 0 a 255. Dos opciones: pasárselo en memoria tal cual, o sumar 255 a todo y usar un marcador más grande "
-     "(imagen de 16 bits con offset). El profesor deja elegir.",
-     "El codificador y el decodificador obtienen frames idénticos; un vídeo quieto da frames P casi gratis; primera "
-     "curva de IPP frente a III."),
-    ("3", "Estimación y compensación de movimiento",
-     "Se divide el frame en bloques (<b>-M</b>) y para cada uno se busca, en un radio (<b>-S</b>), dónde estaba en el "
-     "frame anterior. La predicción se monta copiando esos trozos.",
-     "Es la <b>pizarra táctica</b>: el campo dividido en zonas y una flecha por zona que dice de dónde viene cada "
-     "jugador. Si la cámara hace un barrido, todas las flechas apuntan igual.",
-     "Dibujo del campo de vectores, residuo con mucha menos energía y nueva curva RD."),
-    ("4", "Codificar los vectores y el manifest",
-     "Los vectores también ocupan bits. Se predice cada uno a partir de sus vecinos y solo se guarda la corrección, "
-     "con un codificador entrópico.",
-     "Los defensas de una línea <b>se mueven juntos</b>: si sabes cómo se movió el de al lado, aciertas casi seguro. "
-     "El manifest es el <b>acta</b>: tipo de cada frame, tamaño de bloque, cadena usada...",
-     "Cuántos bits van al residuo y cuántos a los vectores."),
     ("5", "Optimización tasa-distorsión",
      "Para cada bloque se elige el modo con menor J = R + λ·D: <b>skip</b> (copiar sin más), <b>inter</b> (vector + "
      "residuo) o <b>intra</b> (sin predicción). Si cambia la escena, el frame pasa a ser I.",
@@ -746,7 +989,7 @@ future = [
     ("7", "Evaluación y memoria final",
      "Curvas de IPP frente a III con varios q (y otras secuencias si hay), efecto de G, M y S, y el notebook de entrega.",
      "<b>La final</b>: enseñar en el campo del profesor que nuestro equipo gana al rival en todos los presupuestos.",
-     "IPP.ipynb completo, ejecutable en Linux, con IPP por debajo de III en todas las curvas."),
+     "IPP_pgm354.ipynb completo, ejecutable en Linux, con IPP por debajo de III en todas las curvas."),
 ]
 for num, title, what, ball, check in future:
     badge = Table([[P(num, "num")]], colWidths=[12 * mm], rowHeights=[12 * mm])
@@ -761,38 +1004,40 @@ for num, title, what, ball, check in future:
                            ("TOPPADDING", (1, 0), (1, 0), 7), ("BOTTOMPADDING", (1, 0), (1, 0), 8),
                            ("LEFTPADDING", (0, 0), (0, 0), 0), ("ROUNDEDCORNERS", [6, 6, 6, 6])]))
     story += [KeepTogether([t, Spacer(1, 7)])]
-    if num == "3":
-        story += [KeepTogether([pitch_blocks(), P("Así se verá el paso 3: el campo dividido en bloques, con la flecha de "
-                                                  "movimiento de cada uno.", "cap"), Spacer(1, 8)])]
 
-# 9. Glosario
+# 11. Chuleta
 story += [PageBreak()]
-story += section(9, "Chuleta", "Glosario con comparaciones",
-                 "Para tener a mano antes de hablar con el profesor.")
-gl = [["Término", "Qué es", "Comparación"],
-      ["Frame", "Cada imagen del vídeo", "Cada foto de la retransmisión"],
-      ["Códec", "Programa que comprime y descomprime", "El narrador y el oyente"],
-      ["Frame I", "Se comprime solo, como en III", "Saque de centro"],
-      ["Frame P", "Se comprime a partir del anterior", "Jugada que parte de la anterior"],
-      ["GOP (-G)", "Grupo de frames que empieza con un I", "Una fase del partido"],
-      ["Residuo", "Frame real menos predicción", "Lo que cambió desde la última foto"],
-      ["Bucle cerrado", "Predecir con el frame reconstruido", "El narrador parte de lo que oyó el oyente"],
-      ["Drift", "Error que se acumula si no hay bucle cerrado", "Teléfono escacharrado"],
-      ["Bloque (-M)", "Trozo cuadrado del frame", "Zona de la pizarra táctica"],
-      ["Vector de movimiento", "De dónde viene cada bloque", "La flecha de la pizarra"],
-      ["Rango de búsqueda (-S)", "Hasta dónde se busca cada bloque", "Radio que vigila el ojeador"],
-      ["SAD", "Suma de diferencias entre dos bloques", "Cuánto se parecen dos jugadas (menos = más parecidas)"],
-      ["Manifest", "Fichero de texto con la configuración", "El acta del partido"],
-      ["BPP / RMSE", "Lo que ocupa / el error", "Precio de la entrada / tele frente a estadio"],
-      ["q", "Paso de cuantización", "Apuntar posiciones al centímetro o por zonas"],
-      ["J = R + λ·D", "Nota que combina bits y error", "La nota del entrenador"],
-      ["skip / inter / intra", "Modos de cada bloque (paso 5)", "Dejar la zona / ajustarla / rehacerla"]]
-story += [table(gl, [36 * mm, 62 * mm, CW - 98 * mm]), Spacer(1, 10),
-          boxed([P("Para el profesor, en una frase", "callh"), Spacer(1, 3),
-                 P("«III comprime cada frame como una foto suelta. IPP divide el vídeo en GOPs: el primer frame de cada "
-                   "uno se comprime como en III y los demás se predicen a partir del anterior reconstruido, siguiendo el "
-                   "movimiento por bloques, y solo se comprime la diferencia. Lo construyo paso a paso, midiendo en cada "
-                   "uno cuánto se gana frente a III.»", "quote")], GOLD_L, GOLD)]
+story += section(11, "Chuleta", "Todo en una página", "Para repasar antes de hablar con el profesor.")
+gl = [["Término", "Qué es", "En la historia"],
+      ["Frame", "Una imagen del vídeo", "El campo en un instante"],
+      ["Códec", "Codificador y decodificador", "Narrador y amigo"],
+      ["Frame I", "Se guarda entero", "Describir todo el campo"],
+      ["Frame P", "Se guardan los cambios", "«Todo igual, pero...»"],
+      ["GOP (-G)", "Un I y los P que le siguen", "Cada cuánto repasas el campo entero"],
+      ["Predicción", "Lo que se espera, antes de mirar", "Lo que ya hay en la pizarra"],
+      ["Residuo", "Original menos predicción", "Lo que hay que contar"],
+      ["Reconstruido", "Predicción más residuo descomprimido", "La pizarra después de la llamada"],
+      ["Bucle cerrado", "Predecir con el reconstruido", "Llevar una copia de la pizarra del amigo"],
+      ["Vector de movimiento", "De dónde viene cada cuadro", "La flecha de la pizarra"],
+      ["-M y -S", "Tamaño del cuadro y hasta dónde se busca", "Tamaño de la zona y distancia a la que miras"],
+      ["SAD", "Suma de diferencias entre dos cuadros", "Cuánto se parecen dos jugadores"],
+      ["DCT", "Resume cada bloque de 8 × 8", "«Todo el equipo ha avanzado»"],
+      ["q", "Cuánto se redondea", "«9,70 metros» o «un poco»"],
+      ["BPP / RMSE", "Lo que ocupa / lo que falla", "La factura / las fichas mal puestas"],
+      ["Manifest", "Fichero con los datos de la codificación", "La ficha del partido: tamaño, frames, tipos..."]]
+story += [table(gl, [38 * mm, 66 * mm, CW - 104 * mm]), Spacer(1, 8)]
+story += [KeepTogether([P("Ponte a prueba", "h2"),
+    table([["Pregunta", "Respuesta"],
+           ["¿Por qué el papel del calendario sale gris liso en el residuo?", "Blanco menos blanco da 0, y el 0 se dibuja en gris (128)"],
+           ["¿Por qué el decodificador no busca las flechas?", "Porque le llegan hechas en el fichero. Solo copia trozos"],
+           ["Con un vídeo quieto, ¿ayuda el paso 3?", "No: todas las flechas serían (0, 0) y ya bastaba con el paso 2"],
+           ["¿Dónde se pierde calidad?", "Solo al cuantizar, o sea, al redondear con q"],
+           ["¿El paso 4 cambia la imagen?", "No. Las flechas se recuperan exactas; solo ocupan menos"]],
+          [76 * mm, CW - 76 * mm])]), Spacer(1, 8),
+          KeepTogether([boxed([P("PARA EL PROFESOR, EN UNA FRASE", "callh"), Spacer(1, 3),
+                 P("«III comprime cada frame por separado. IPP predice cada frame P a partir del anterior reconstruido, siguiendo el "
+                   "movimiento por bloques, y solo comprime la diferencia con los mismos códecs 2D de VCF. Con q = 32 ocupa un "
+                   "42 % menos que III con algo menos de error, y lo siguiente es comprimir los vectores.»", "quote")], GOLD_L, GOLD)])]
 
 doc = BaseDocTemplate(OUT, pagesize=A4, leftMargin=M, rightMargin=M, topMargin=15 * mm, bottomMargin=18 * mm,
                       title="IPP explicado como un partido", author="Pablo Jesús Galera Martínez")

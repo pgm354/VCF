@@ -339,3 +339,12 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
 
 **Siguiente paso**
 - Paso 4: comprimir los vectores, reutilizando los códecs entrópicos de VCF.
+
+---
+
+## 2026-12-23 · PDF explicativo rehecho
+
+- `proyecto/Explicacion_proyecto.pdf` reescrito (14 páginas) hasta el paso 3 y con el plan del paso 4: una sola
+  historia de fútbol y ejemplos con números reales. Los pasos 5 a 7 no cambian.
+- Datos medidos para el paso 4 (*mobile*, 32 frames, `q = 32`): el 50 % de los vectores son iguales al de su
+  izquierda y el 90 % se diferencian en 1 píxel o menos. Son 792 bytes por frame P sin comprimir.

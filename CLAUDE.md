@@ -11,6 +11,10 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
 - Explicación para Pablo con comparaciones futboleras (lo hecho y los pasos futuros):
   `proyecto/Explicacion_proyecto.pdf`, generado con `proyecto/make_explicacion_pdf.py` (necesita `reportlab`;
   usa los frames de `/tmp` si existen). Actualizarlo cuando avancen los pasos, si Pablo lo pide.
+  Usa una sola historia (el narrador = codificador, el amigo con una pizarra = decodificador, la llamada = fichero);
+  llega hasta el paso 4 y los pasos 5 a 7 están solo resumidos.
+- **Cómo explicarle las cosas a Pablo**: sin tecnicismos, con esa historia y con ejemplos de números reales
+  (calculados con VCF, no inventados), diciendo en cada número si es lo guardado o solo una medida.
 - Se avanza **paso a paso**: Pablo quiere entender cada paso y enseñárselo al profesor, no recibirlo todo hecho.
 - **Entrega: `notebooks/IPP_pgm354.ipynb` y el `RD_mobile_pgm354.csv` que genera** (identificador: `pgm354`), el día del examen (primera semana de febrero de 2027). No hay
   presentación aparte ni extensión mínima o máxima: "la que necesitemos", explicando bien las cosas.
