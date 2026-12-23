@@ -18,6 +18,7 @@ from DCT2D.block_DCT import get_subbands
 from DCT2D.block_DCT import get_blocks
 
 import color_transform_functions # from_RGB() and to_RGB() depend on -t
+from deblocking import deblock # Deblocking filter (-D)
 
 from information_theory import distortion # pip install "information_theory @ git+https://github.com/vicente-gonzalez-ruiz/information_theory"
 
@@ -39,6 +40,7 @@ parser.parser_encode.add_argument("-x", "--disable_subbands", action='store_true
 parser.parser_decode.add_argument("-B", "--block_size_DCT", type=parser.int_or_str, help=f"Block size (default: {default_block_size})", default=default_block_size)
 parser.parser_decode.add_argument("-t", "--color_transform", type=parser.int_or_str, help=f"Color transform (default: \"{default_CT}\")", default=default_CT)
 parser.parser_decode.add_argument("-p", "--perceptual_quantization", action='store_true', help=f"Use perceptual dequantization (default: \"{perceptual_quantization}\")", default=perceptual_quantization)
+parser.parser_decode.add_argument("-D", "--deblocking", action="store_true", help="Deblocking filter: smooths the small steps between the blocks, which are usually artifacts of the quantization, and keeps the large ones (edges of the image). Only with -a deadzone (default: disabled)")
 parser.parser_decode.add_argument("-x", "--disable_subbands", action='store_true', help=f"Disable the coefficients reordering in subbands (default: \"{disable_subbands}\")", default=disable_subbands)
 
 args = parser.parser.parse_known_args()[0]
@@ -103,6 +105,12 @@ class CoDec(CT.CoDec):
                     logging.info(f"optimal block_size={self.block_size}")
                 else:
                     logging.warning("sorry, perceptual quantization is only available for block_size=8")
+        self.deblocking = getattr(args, "deblocking", False)
+        if self.deblocking:
+            if args.quantizer != "deadzone":
+                raise ValueError(f"The deblocking filter (-D) needs the deadzone quantizer (-a deadzone), but -a is {args.quantizer}")
+            if self.block_size < 4:
+                raise ValueError(f"The deblocking filter (-D) needs blocks of at least 4x4 pixels, but -B is {self.block_size}")
         if args.quantizer == "deadzone":
             self.offset = 128 # Ojo con esto
         else:
@@ -367,6 +375,9 @@ class CoDec(CT.CoDec):
         # Inverse spatial transform.
         #
         CT_y = space_synthesize(DCT_y, self.block_size, self.block_size)
+        if self.deblocking:
+            # Before removing the padding, so that the blocks start at (0, 0).
+            CT_y = deblock(CT_y, self.block_size, self.args.QSS)
         #
         # Restore the original size of the image.
         #

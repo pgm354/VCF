@@ -315,3 +315,27 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
 
 **Siguiente paso**
 - Probar el notebook en Colab y en Windows. Después, paso 4: codificar los vectores.
+
+---
+
+## 2026-12-23 · Rúbrica del profesor y sincronización
+
+**Hecho** (sobremesa)
+- Fusionados los cambios del profesor hasta `0683d27`: rúbrica (`docs/rubrica_IPP.md`), `tools/collect_RD.ipynb`
+  (compara con H.264), `H264.py`, `SCAAC.py`, `deblocking.py` (`-D`), `deadzone.py -r` y tasa *payload*.
+- Identificador de grupo: `pgm354`. Notebook renombrado a `notebooks/IPP_pgm354.ipynb`, con los integrantes en la
+  primera celda. La rúbrica queda resumida en `CLAUDE.md` para tenerla en cuenta en los dos equipos.
+- Instalados `constriction` y `pandas` en el sobremesa (en el portátil, pendiente).
+
+**Resultados** (*mobile*, 300 frames, `-G 16`, 6 valores de `q`)
+- IPP del paso 3: 5,26 veces la tasa de H.264 con TIFF y 3,30 con `-c SCAAC` (1 y 1,5 puntos de 3).
+- Con SCAAC y `q = 128`, los vectores sin comprimir son el 46 % del *payload*.
+
+**Validación**
+- Notebook ejecutado entero en Windows con el VCF nuevo, sin errores.
+- Con `q = 32`, IPP genera los mismos 94 ficheros, byte a byte, con el VCF anterior y con el nuevo.
+- Las cifras de IPP cambian en la cuarta cifra decimal entre Linux y Windows (1,4475 y 1,4474 bpp) por el redondeo
+  en coma flotante. Las de III son iguales.
+
+**Siguiente paso**
+- Paso 4: comprimir los vectores, reutilizando los códecs entrópicos de VCF.

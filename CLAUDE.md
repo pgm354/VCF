@@ -12,8 +12,33 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
   `proyecto/Explicacion_proyecto.pdf`, generado con `proyecto/make_explicacion_pdf.py` (necesita `reportlab`;
   usa los frames de `/tmp` si existen). Actualizarlo cuando avancen los pasos, si Pablo lo pide.
 - Se avanza **paso a paso**: Pablo quiere entender cada paso y enseñárselo al profesor, no recibirlo todo hecho.
-- **Entrega: el notebook `notebooks/IPP.ipynb`** el día del examen (primera semana de febrero de 2027). No hay
+- **Entrega: `notebooks/IPP_pgm354.ipynb` y el `RD_mobile_pgm354.csv` que genera** (identificador: `pgm354`), el día del examen (primera semana de febrero de 2027). No hay
   presentación aparte ni extensión mínima o máxima: "la que necesitemos", explicando bien las cosas.
+
+## Rúbrica (10 puntos): tenerla en cuenta SIEMPRE, en cualquier equipo
+Texto completo en `docs/rubrica_IPP.md` (leerlo antes de diseñar un paso). Si choca con lo de más abajo, manda ella.
+**Al proponer o terminar un paso, decir a qué criterio ayuda y medir su aportación con y sin él.**
+- **Condiciones para que se evalúe:** integrantes en la primera celda; todo el código en celdas `%%writefile`
+  (cada módulo en una celda, sin `.py` sueltos); ejecución de principio a fin en una copia limpia de VCF; CSV válido
+  según `tools/collect_RD.ipynb` (300 frames de *mobile*, al menos 6 puntos, todos con `-G 16` escrito en `params`).
+- **Corrección y validación (2):** celdas propias para bucle cerrado, `-G 1` = III y secuencia estática. El
+  decodificador solo usa `<-e>_*` y toda la información auxiliar cuenta en la tasa.
+- **Eficiencia (3):** BD-rate frente a H.264 con la tasa *payload*. Hasta 1,5 veces: 3; 2: 2,5; 3: 2; 4: 1,5; 6: 1.
+- **Reutilización (2):** no modificar ni reimplementar módulos de VCF. Lo nuevo que sea general (p. ej. un códec
+  entrópico) va en un módulo aparte, reutilizable y seleccionable como los demás.
+- **Técnicas (2):** cada una justificada y medida (curva o BD-rate con y sin ella), también las que no funcionen.
+- **Documentación (1):** orden final: integrantes, módulos, validaciones, curva, informe. Opciones en `-h` sin
+  choques, código legible, valores por defecto razonables.
+- Mientras se desarrolla, el notebook sigue por pasos; **se reordena en el paso 7** (`IPP.py` en una sola celda).
+
+### Punto de partida medido (2026-12-23, 300 frames, `-G 16`, q = 8, 16, 32, 64, 96, 128)
+- IPP del paso 3: **5,26** veces H.264 con TIFF (1 punto) y **3,30** con `-c SCAAC` (1,5 puntos). Ejemplos del
+  profesor: 5,15 y 1,28. Con SCAAC y `q = 128`, los vectores sin comprimir son el 46 % del *payload*.
+- El mejor ejemplo del profesor usa SCAAC, y él dice que los bloques *skip* no le compensaron (el residuo se
+  codifica como una imagen completa).
+- `-r` (deadzone) y `-D` (deblocking, 2D-DCT) solo existen en el decodificador: con nuestro `IPP.py` romperían el
+  bucle cerrado. Para usarlos, el codificador debe aplicarlos igual al reconstruir. `deblock()` admite elegir bordes.
+- Los índices van en 8 bits: con la 2D-DCT, `-q` menor que 8 se desborda.
 
 ## Requisitos del profesor (reunión del 2026-12-10, detalle en el diario)
 - El plan de 8 pasos le parece bien: pasos separados para ver cuánto se gana en cada uno.
@@ -27,8 +52,8 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
 - Ficheros de trabajo en `/tmp`, con las rutas por defecto de VCF, como en el README y sus notebooks
   (en Windows `/tmp` es `C:\tmp`).
 - Parámetros: los de III más los nuevos (README: `IPP [N,G,M,S,...]`). Las letras cortas no pueden chocar con
-  las de los módulos 2D. Usadas: `B H L N T a b c d e f g i l m n o p q s t w x` (y `-h`). Libres:
-  `A C D E F G I J K M O P Q R S U V W X Y Z j k r u v y z`. El viejo `IPP_DCT.ipynb` del profesor usaba
+  las de los módulos 2D. Usadas: `B D H L N T a b c d e f g i j l m n o p q r s t w x` (y `-h`), más
+  `G M S` de IPP. Libres: `A C E F I J K O P Q R U V W X Y Z k u v y z`. El viejo `IPP_DCT.ipynb` del profesor usaba
   `-G -M -S -R`.
 - Residuos con signo (paso 2): le da igual la interfaz en memoria o la imagen de 16 bits con offset; mejor la
   que ahorre memoria, o probar las dos.
@@ -70,7 +95,7 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
    suelto (descargando VCF). Sin probar aún: Linux y la instalación automática de requisitos.
 4. [x] Probado en Linux con **Google Colab** (2026-12-14): Run All sin errores en 1–2 min, descargando VCF e
    instalando requisitos, y coincide con la referencia. Pablo prefiere no instalar WSL. Para repetirlo, abrir
-   https://colab.research.google.com/github/pgm354/VCF/blob/ipp/notebooks/IPP.ipynb y Entorno de ejecución →
+   https://colab.research.google.com/github/pgm354/VCF/blob/ipp/notebooks/IPP_pgm354.ipynb y Entorno de ejecución →
    Ejecutar todas; el notebook está suelto allí, así que descarga el VCF del profesor e instala requisitos.
 5. [x] Paso 1 en el notebook: `IPP.py` en celdas `%%writefile`, explicado por trozos.
 6. [x] Validado: `-G 1` y `-G 16` igual que III; `IPP.py encode -h` muestra todas las opciones.
@@ -84,9 +109,9 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
 ## Documentación (mantener al día al terminar cada paso o sesión)
 - **Al terminar cada paso**: actualizar "Estado actual" de este fichero, el diario y la memoria, y hacer commit
   y `git push origin ipp`. Pablo alterna entre equipos y el Claude del otro equipo solo sabe lo que está en git.
-- `notebooks/IPP.ipynb` (antes `memoria_IPP.ipynb`): memoria de entrega. Cada paso rellena su sección con
+- `notebooks/IPP_pgm354.ipynb` (antes `IPP.ipynb`): memoria de entrega. Cada paso rellena su sección con
   explicación, código ejecutable y resultados. Se ejecuta con
-  `python -m jupyter nbconvert --to notebook --execute --inplace IPP.ipynb` desde `notebooks/`, con el Python
+  `python -m jupyter nbconvert --to notebook --execute --inplace IPP_pgm354.ipynb` desde `notebooks/`, con el Python
   del entorno (su kernel `python3` es el del entorno). Las figuras con fotos se muestran en JPEG para que el
   notebook no crezca. Todo en Python: nada de `!`, `%%bash` ni comandos del sistema. Trabaja en `/tmp`.
   Para probarlo suelto: copiarlo a otra carpeta y ejecutarlo con `VCF_DIR` apuntando a una carpeta nueva.
@@ -97,10 +122,13 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
 - Se trabaja en la rama `ipp`. `main` es una copia limpia del profesor (remoto `upstream`, solo lectura).
 - Pablo trabaja desde un portátil y un PC de sobremesa. Al **empezar** una sesión: `git pull`. Al **terminar**:
   actualizar el diario, commit y `git push origin ipp`, para que el otro equipo lo tenga.
-- Traer cambios del profesor: `git fetch upstream`, actualizar `main` y fusionar `main` en `ipp`.
+- Traer cambios del profesor: `git fetch upstream`, actualizar `main` y fusionar `main` en `ipp`. Última: `0683d27`
+  (2026-12-23). El profesor tiene su propio `CLAUDE.md`: si choca al fusionar, conservar este.
 
 ## Entorno (Windows)
 - Entorno virtual fuera del repo, en `../envs/VCF`. Se prepara con `proyecto/setup_windows.ps1`.
+- Desde el 2026-12-23 VCF pide también `constriction` (SCAAC) y `pandas`. **En el portátil**, tras `git pull`:
+  `..\envs\VCF\Scripts\python.exe -m pip install constriction pandas` (sin comprobar con Smart App Control).
 - Smart App Control puede bloquear binarios: usar `av==17.0.0` (la 18 está bloqueada) y lanzar Jupyter con
   `python -m jupyterlab` (no `jupyter.exe`).
 - Los notebooks y el README del profesor asumen Linux (`/tmp`, `wget`, `%%bash`): adaptar rutas en Windows.

@@ -10,6 +10,8 @@ scikit-learn
 pywavelets
 netpbmfile[all]
 bitarray
+constriction # Used by SCAAC.py
+pandas # Used by tools/collect_RD.ipynb
 information_theory @ git+https://github.com/vicente-gonzalez-ruiz/information_theory@main#egg=information_theory
 huffman_coding @ git+https://github.com/vicente-gonzalez-ruiz/huffman_coding
 DCT2D @ git+https://github.com/vicente-gonzalez-ruiz/DCT2D@master#egg=DCT2D
@@ -19,4 +21,5 @@ DWT2D @ git+https://github.com/vicente-gonzalez-ruiz/DWT2D@master#egg=DWT2D
 arithmetic_coding @ git+https://github.com/vicente-gonzalez-ruiz/arithmetic_coding
 bm3d
 #jupyterlab
+#jupyterlab_rise # Jupyter Lab Slides
 #torch # Used by 2D-LBT.py (not installed by default: it is very large)
