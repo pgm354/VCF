@@ -79,10 +79,15 @@ Texto completo en `docs/rubrica_IPP.md` (leerlo antes de diseñar un paso). Si c
 - **Paso 3 hecho** (2026-12-22): *block matching* con `-M` (16) y `-S` (8; `-S 0` = paso 2), búsqueda completa
   vectorizada en NumPy, SAD de la luminancia, bordes replicados. `predict()` lee los vectores del code-stream en el
   codificador y en el decodificador. Con `q = 32`: 1,4475 bpp, RMSE 14,1227 (−42,1 % de bytes frente a III).
-- **Siguiente: paso 4**, comprimir los vectores: ahora van en `<-e>_NNNN_mv.bin` como int8 sin comprimir (23 760
-  bytes con `-M 16`; el 26 % de la tasa con `q = 128`). Se escriben en `encode()` y se leen en `predict()`.
+- **Paso 4 hecho** (2026-12-27): los vectores se comprimen con `SCAAC` de VCF (sea cual sea `-c`), un fichero por GOP
+  (`<-e>_NNNN_mv.scaac`, `NNNN` = su frame I), con `write_vectors()` y `read_vectors()` (sustituyen a `predict()`).
+  **Sin predicción**: la mediana y el vecino izquierdo, medidos, ocupan más, porque SCAAC ya usa los vecinos como
+  contexto. Misma imagen que el paso 3. Con 32 frames, `-c SCAAC` y `q = 32`: 0,8026 bpp, vectores de 23 760 a 3 896
+  bytes. **300 frames: de 3,30 a 3,02 veces H.264** (*payload*; el límite para 2 puntos es 3).
+- Corregido a la vez un fallo del paso 2: con el 2D-DWT nuevo del profesor (`-j single`), los P salían mal.
+- **Siguiente: paso 5** (RD): *skip*, elección de vectores y modos con `J = R + λ·D`, frames I en cambios de plano.
 - En el notebook, cada sección conserva el principio de `IPP.py` y reescribe el resto: la 2 desde `class CoDec`, la
-  3 desde `class CoDec(EVC.CoDec)`. El notebook completo tarda unos 4 minutos.
+  3 desde `class CoDec(EVC.CoDec)` y la 4 desde `MV_SUFFIX =`. El notebook completo tarda unos 6 minutos.
 - IPP se basa en III "pero no lo llamamos": `IPP.py` no debe importar ni llamar a `III.py`.
 - Las celdas de la memoria dependen de las anteriores: ejecutar en orden desde arriba (Run All).
 

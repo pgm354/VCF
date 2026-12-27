@@ -348,3 +348,33 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
   historia de fútbol y ejemplos con números reales. Los pasos 5 a 7 no cambian.
 - Datos medidos para el paso 4 (*mobile*, 32 frames, `q = 32`): el 50 % de los vectores son iguales al de su
   izquierda y el 90 % se diferencian en 1 píxel o menos. Son 792 bytes por frame P sin comprimir.
+
+---
+
+## 2026-12-27 · Paso 4: codificación de los vectores
+
+**Hecho**
+- Los vectores de los frames P se comprimen con SCAAC, el códec entrópico de VCF: un fichero por GOP. No se ha
+  programado ningún compresor ni se ha tocado ningún módulo de VCF.
+- Sección 4 de la memoria: peso de los vectores, comparación de alternativas, código, validaciones y resultados.
+
+**Decisiones**
+- Sin predicción. El plan era restar la mediana de los vecinos, pero medido ocupa más (4 316 bytes frente a 3 896
+  con `q = 32`): SCAAC ya usa los vecinos como contexto. El vecino izquierdo y el frame anterior son aún peores.
+- Un fichero por GOP: por frame ocuparía un 50 % más (5 900 bytes) y todo junto solo un 5 % menos (3 698), pero los
+  GOP dejarían de ser independientes.
+
+**Resultados**
+- *mobile*, 32 frames, `-c SCAAC`: el fichero baja del 1,6 % (`q = 8`) al 34,4 % (`q = 128`), con la misma imagen.
+- 300 frames, tasa *payload*: de 3,30 a 3,02 veces H.264. El límite para subir de 1,5 a 2 puntos es 3.
+
+**Validación**
+- Residuos y frames idénticos, byte a byte, a los del paso 3 con los 9 valores de `q`. `-G 1` = III, `-S 0` = paso 2,
+  bucle cerrado y secuencia estática. Notebook ejecutado entero en Linux, sin errores.
+
+**Problemas**
+- Los frames P salían mal con `-T 2D-DWT` (RMSE 91,8): la versión nueva del profesor suma el 128 en otro sitio.
+  Corregido en `FrameCoDec` (paso 2); ahora RMSE 7,9 en la misma secuencia sintética.
+
+**Siguiente paso**
+- Paso 5: decisiones con `J = R + λ·D` y bloques *skip*.
