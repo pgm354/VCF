@@ -378,3 +378,27 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
 
 **Siguiente paso**
 - Paso 5: decisiones con `J = R + λ·D` y bloques *skip*.
+
+---
+
+## 2026-12-27 · Revisión del paso 4 en el PC y PDF actualizado
+
+**Hecho**
+- El paso 4 se hizo en el chat de la nube. Revisado aquí de forma independiente y **aceptado**.
+- PDF explicativo actualizado (15 páginas): paso 4 hecho y arreglo de la 2D-DWT.
+- `CLAUDE.md`: nueva sección de reglas fijas para cualquier equipo y chat.
+
+**Validación (Windows)**
+- Con `q` = 8, 32 y 128, TIFF y SCAAC: residuos y frames idénticos, byte a byte, a los del paso 3. `-G 1` = III y
+  `-S 0` = paso 2. También con `-G 7 -M 32`.
+- Restar el vecino izquierdo (4 928 bytes) o la mediana (4 324) ocupa más que no predecir (3 904), con `q = 32`.
+- Notebook ejecutado entero en Windows: 89 celdas, sin errores, y genera el mismo `IPP.py` que está en git.
+- 300 frames: 3,02 veces H.264 (*payload*), igual que en Linux.
+- 2D-DCT, 2D-DWT, 2D-MDCT y 2D-KLT funcionan (RMSE entre 17,8 y 18,7 con `q = 48`, 8 frames). 2D-LBT, sin probar.
+
+**Problemas**
+- El fallo de la 2D-DWT entró al fusionar los cambios del profesor el día 23, porque solo se comprobó la 2D-DCT. Antes
+  de la fusión, RMSE 18,6; después, 103,7; con el arreglo, 18,7 (8 frames, `q = 48`).
+
+**Siguiente paso**
+- Paso 5, cuando Pablo lo pida. Repasar antes con él el paso 4.

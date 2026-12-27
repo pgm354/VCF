@@ -3,6 +3,22 @@
 Proyecto de Pablo Jesús Galera Martínez para la asignatura Sistemas Multimedia (Máster en Ingeniería
 Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas-Multimedia/VCF`.
 
+## Reglas fijas (en cualquier equipo y chat: PC, portátil, nube o móvil)
+1. **Antes de empezar**: `git pull` de `ipp`, y leer este fichero, `docs/rubrica_IPP.md` y el final de `proyecto/DIARIO.md`.
+   Pablo usa dos chats que no comparten conversación: solo se enteran de lo que está en git. No trabajar a la vez en los dos.
+2. **Responder en español**, hacer todo lo posible y guiar a Pablo solo en lo que tenga que hacer él.
+3. **Paso a paso y con permiso**: antes de programar un paso, explicarle qué se va a hacer y esperar su visto bueno. Ir
+   contándole lo que se encuentra. No empezar el siguiente paso sin que lo pida.
+4. **Si hay que tocar un paso ya hecho o cambiar el plan**, avisarle antes, con el motivo y las medidas, y comprobar que los
+   resultados anteriores no cambian.
+5. **El mismo código en Windows y en Linux** (el profesor usa Linux): solo Python, sin comandos del sistema, con `/tmp` y
+   sin suponer codificación, separadores ni mayúsculas de rutas (`encoding="utf-8"` al abrir ficheros de texto).
+6. **La rúbrica manda**: decir a qué criterio ayuda cada cambio y medirlo con y sin él.
+7. **Nunca** modificar módulos de VCF, el repo del profesor ni abrirle pull requests. `IPP.py` se cambia desde el notebook.
+8. **Comprobar, no suponer**: comparar byte a byte con el paso anterior y probar `-T` 2D-DCT, 2D-DWT, 2D-MDCT y 2D-KLT, sobre
+   todo **después de fusionar cambios del profesor**. Decir siempre qué no se ha probado.
+9. **Al terminar**: notebook ejecutado entero, este fichero, diario, commit y `git push origin ipp`.
+
 ## El proyecto
 - Enunciado oficial: `TODO.md`. Implementar `src/IPP.py`, un códec de vídeo con compensación de movimiento
   que extiende III (frames I/P, GOP `-G`, block matching `-M`/`-S`, bucle cerrado, optimización `J = R + λ·D`)
@@ -12,7 +28,7 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
   `proyecto/Explicacion_proyecto.pdf`, generado con `proyecto/make_explicacion_pdf.py` (necesita `reportlab`;
   usa los frames de `/tmp` si existen). Actualizarlo cuando avancen los pasos, si Pablo lo pide.
   Usa una sola historia (el narrador = codificador, el amigo con una pizarra = decodificador, la llamada = fichero);
-  llega hasta el paso 4 y los pasos 5 a 7 están solo resumidos.
+  explica los pasos 0 a 4, y los 5 a 7 están solo resumidos. `proyecto/fallo_2D-DWT.jpg` es una de sus figuras.
 - **Cómo explicarle las cosas a Pablo**: sin tecnicismos, con esa historia y con ejemplos de números reales
   (calculados con VCF, no inventados), diciendo en cada número si es lo guardado o solo una medida.
 - Se avanza **paso a paso**: Pablo quiere entender cada paso y enseñárselo al profesor, no recibirlo todo hecho.
@@ -84,7 +100,9 @@ Texto completo en `docs/rubrica_IPP.md` (leerlo antes de diseñar un paso). Si c
   **Sin predicción**: la mediana y el vecino izquierdo, medidos, ocupan más, porque SCAAC ya usa los vecinos como
   contexto. Misma imagen que el paso 3. Con 32 frames, `-c SCAAC` y `q = 32`: 0,8026 bpp, vectores de 23 760 a 3 896
   bytes. **300 frames: de 3,30 a 3,02 veces H.264** (*payload*; el límite para 2 puntos es 3).
-- Corregido a la vez un fallo del paso 2: con el 2D-DWT nuevo del profesor (`-j single`), los P salían mal.
+  Revisado en el PC (Windows) el 2026-12-27: mismos resultados, incluidos los 3,02.
+- Corregido a la vez un fallo con `-T 2D-DWT`: funcionaba (RMSE 18,6), se rompió al fusionar la versión nueva del profesor
+  (`-j single`; 103,7) y ahora da 18,7. Con la 2D-DCT nunca falló. Sin probar: `-T 2D-LBT` (necesita `torch`).
 - **Siguiente: paso 5** (RD): *skip*, elección de vectores y modos con `J = R + λ·D`, frames I en cambios de plano.
 - En el notebook, cada sección conserva el principio de `IPP.py` y reescribe el resto: la 2 desde `class CoDec`, la
   3 desde `class CoDec(EVC.CoDec)` y la 4 desde `MV_SUFFIX =`. El notebook completo tarda unos 6 minutos.

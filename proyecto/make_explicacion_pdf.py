@@ -307,11 +307,11 @@ def progress():
              "Optimización\nJ = R + λD", "Mejoras\n(opcional)", "Evaluación\ny memoria"]
     step = dw / 8
     d.add(Line(step / 2, 44, dw - step / 2, 44, strokeColor=LINE, strokeWidth=3))
-    d.add(Line(step / 2, 44, step * 3.5, 44, strokeColor=GRASS, strokeWidth=3))
+    d.add(Line(step / 2, 44, step * 4.5, 44, strokeColor=GRASS, strokeWidth=3))
     for i, n in enumerate(names):
         cx = step * i + step / 2
-        done = i <= 3
-        col = GRASS if done else (GOLD if i == 4 else colors.HexColor("#AAB4BF"))
+        done = i <= 4
+        col = GRASS if done else (GOLD if i == 5 else colors.HexColor("#AAB4BF"))
         d.add(Circle(cx, 44, 12, fillColor=col, strokeColor=WHITE, strokeWidth=2))
         d.add(String(cx, 40, "\u2713" if done else str(i), fontName="SYM" if done else "UI-B", fontSize=11,
                      fillColor=WHITE, textAnchor="middle"))
@@ -571,40 +571,70 @@ def residue_image():
 
 
 def vectors_diagram():
-    """Fila real de vectores del frame 10 y sus diferencias con el de la izquierda."""
-    dw, dh = CW, 142
+    """Fila real de vectores del frame 10: los repetidos salen baratos."""
+    dw, dh = CW, 92
     d = Drawing(dw, dh)
     d.add(Rect(0, 0, dw, dh, rx=8, ry=8, fillColor=BG, strokeColor=None))
     v = [(0, -1), (0, -1), (0, -1), (0, -2), (0, -1), (0, 0), (0, -1), (0, -1)]
-    diff = [v[0]] + [(a[0] - b[0], a[1] - b[1]) for a, b in zip(v[1:], v)]
-    fmt = lambda p: f"({p[0]}, {p[1]})".replace("-", "−")
-    cw, x0 = 45, 126
-    for y, name, sub, data in ((86, "Ahora", "cada flecha entera", v), (26, "Paso 4", "solo el cambio con la de al lado", diff)):
-        label(d, 14, y + 18, name, "UI-BL", 12, anchor="start")
-        label(d, 14, y + 6, sub, "UI", 6.9, GREY, "start")
-        for i, p in enumerate(data):
-            zero = p == (0, 0) and data is diff
-            d.add(Rect(x0 + i * cw, y, cw - 4, 32, rx=4, ry=4, fillColor=GRASS_L if zero else GOLD_L,
-                       strokeColor=GRASS if zero else GOLD, strokeWidth=1))
-            label(d, x0 + i * cw + (cw - 4) / 2, y + 12, "igual" if zero else fmt(p), "UI-B", 8.6, GRASS_D if zero else NAVY)
-    label(d, x0, 126, "Ocho zonas seguidas del frame 10 de mobile (flechas reales)", "UI-SB", 8, GREY, "start")
-    label(d, x0, 10, "La primera va entera. Las demás solo dicen en qué se diferencian de la de su izquierda.", "UI-I", 7.6, GREY, "start")
+    cw = (dw - 24) / len(v)
+    label(d, 14, 76, "Ocho zonas seguidas del frame 10 de mobile (flechas reales: vertical, horizontal)", "UI-SB", 8, GREY, "start")
+    for i, p in enumerate(v):
+        common = p in ((0, -1), (0, 0))
+        x = 12 + i * cw
+        d.add(Rect(x + 2, 32, cw - 4, 32, rx=4, ry=4, fillColor=GRASS_L if common else GOLD_L,
+                   strokeColor=GRASS if common else GOLD, strokeWidth=1))
+        label(d, x + cw / 2, 44, f"({p[0]}, {p[1]})".replace("-", "−"), "UI-B", 9, GRASS_D if common else NAVY)
+        label(d, x + cw / 2, 16, "corta" if common else "larga", "UI-SB", 8, GRASS_D if common else GOLD)
     return d
 
 
-def share_bars():
-    """Parte del fichero que ocupan las flechas (datos medidos)."""
-    dw, dh = CW, 88
+def options_bars():
+    """Bytes de los vectores según cómo se guarden (32 frames, q = 32, SCAAC, un fichero por GOP)."""
+    dw, dh = CW, 112
     d = Drawing(dw, dh)
-    for i, (name, pct) in enumerate((("q = 32, con TIFF", 4), ("q = 128, con TIFF", 26), ("q = 128, con SCAAC", 46))):
-        y = 64 - i * 28
-        label(d, 0, y + 6, name, "UI-SB", 8.6, anchor="start")
-        x0, w = 112, dw - 112
-        d.add(Rect(x0, y, w, 18, rx=3, ry=3, fillColor=GRASS, strokeColor=None))
-        d.add(Rect(x0, y, w * pct / 100, 18, rx=3, ry=3, fillColor=GOLD, strokeColor=None))
-        label(d, x0 + w * pct / 100 + 6, y + 5.5, f"flechas: {pct} %", "UI-B", 8.4, WHITE, "start")
-        label(d, x0 + w - 8, y + 5.5, "residuo y frames I", "UI", 8, WHITE, "end")
+    rows = (("Paso 3: sin comprimir", 23760, colors.HexColor("#AAB4BF")), ("Restando la de la izquierda", 4928, RED),
+            ("Restando la mediana de 3 vecinas", 4324, GOLD), ("Tal cual, con SCAAC", 3904, GRASS))
+    for i, (name, v, col) in enumerate(rows):
+        y = 88 - i * 28
+        x0, w = 158, dw - 158 - 62
+        label(d, 0, y + 5.5, name, "UI-B" if i == 3 else "UI-SB", 8.6, anchor="start")
+        d.add(Rect(x0, y, w * v / 23760, 18, rx=3, ry=3, fillColor=col, strokeColor=None))
+        label(d, x0 + w * v / 23760 + 6, y + 5.5, f"{v:,} bytes".replace(",", " "), "UI-B", 8.6, anchor="start")
     return d
+
+
+def before_after():
+    """Tamaño del vídeo en los pasos 3 y 4 (32 frames, SCAAC). Dorado = vectores."""
+    dw, dh = CW, 136
+    d = Drawing(dw, dh)
+    d.add(Rect(0, 0, dw, dh, rx=8, ry=8, fillColor=BG, strokeColor=None))
+    x0, w = 78, dw - 78 - 158
+    for k, (q, err, a, va, b, vb) in enumerate(((32, "14,12", 345300, 23760, 325444, 3904), (128, "30,85", 52304, 23760, 34324, 5780))):
+        top = 118 - k * 64
+        label(d, 14, top, f"q = {q}", "UI-BL", 10.5, anchor="start")
+        for i, (name, t, v) in enumerate((("Paso 3", a, va), ("Paso 4", b, vb))):
+            y = top - 24 - i * 21
+            label(d, 14, y + 5, name, "UI-SB", 8.4, anchor="start")
+            d.add(Rect(x0, y, w * t / a, 16, rx=2, ry=2, fillColor=GRASS, strokeColor=None))
+            d.add(Rect(x0, y, w * v / a, 16, rx=2, ry=2, fillColor=GOLD, strokeColor=None))
+            label(d, x0 + w * t / a + 6, y + 5, f"{t / 1000:.0f} KB · error {err}", "UI-B", 8.2, anchor="start")
+        label(d, x0 + w, top, f"−{100 * (1 - b / a):.1f} % de tamaño, misma imagen".replace(".", ","), "UI-SB", 8.4, GRASS_D, "end")
+    return d
+
+
+def dwt_image():
+    """Frame 10 con -T 2D-DWT -q 48: antes del arreglo, después y original."""
+    im = PILImage.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fallo_2D-DWT.jpg"))
+    w = (CW - 12) / 3
+    cells = []
+    for k in range(3):
+        buf = io.BytesIO()
+        im.crop((352 * k, 0, 352 * k + 352, 288)).save(buf, "JPEG", quality=88)
+        buf.seek(0)
+        cells.append(Image(buf, width=w, height=w * 288 / 352))
+    t = Table([cells, [P(c, "cap") for c in ("Con el fallo", "Arreglado", "Original")]], colWidths=[w + 6] * 3)
+    t.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "CENTER"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+    return t
 
 
 # ---------- Páginas ----------
@@ -639,15 +669,15 @@ def on_cover(c, doc):
     c.setFont("UI-L", 13)
     c.setFillColor(colors.HexColor("#CFEBD8"))
     c.drawString(34 * mm, H / 2 + 11 * mm, "Una sola historia, la de un partido contado por teléfono,")
-    c.drawString(34 * mm, H / 2 + 4 * mm, "para entender todo lo hecho y el paso 4.")
+    c.drawString(34 * mm, H / 2 + 4 * mm, "para entender todo lo hecho hasta el paso 4.")
     # marcador
     c.setFillColor(WHITE)
     c.roundRect(34 * mm, H / 2 - 30 * mm, 112 * mm, 24 * mm, 3 * mm, stroke=0, fill=1)
     c.setFillColor(NAVY)
     c.setFont("UI-SB", 8.5)
-    c.drawString(39 * mm, H / 2 - 13 * mm, "MARCADOR A 23/12/2026")
+    c.drawString(39 * mm, H / 2 - 13 * mm, "MARCADOR A 27/12/2026")
     c.setFont("UI-BL", 15)
-    c.drawString(39 * mm, H / 2 - 24 * mm, "Hechos: pasos 0 a 3   ·   Siguiente: 4")
+    c.drawString(39 * mm, H / 2 - 24 * mm, "Hechos: pasos 0 a 4   ·   Siguiente: 5")
     c.setFillColor(colors.HexColor("#CFEBD8"))
     c.setFont("UI", 9.5)
     c.drawString(34 * mm, H / 2 - 44 * mm, "Pablo Jesús Galera Martínez · Máster en Ingeniería Informática · UAL")
@@ -878,7 +908,24 @@ story += [
     ojo("¿Por qué solo un 18,5 %? Porque en <i>mobile</i> <b>casi todo se mueve</b> un poco. Decir «aquí ya no hay pelota, ahora "
         "hay fondo; y aquí ya no hay fondo, ahora hay pelota» sale caro. Sería mejor decir «la pelota se ha movido». Eso es el "
         "paso 3.", "LO QUE FALTABA"),
-    Spacer(1, 12),
+    Spacer(1, 4),
+    P("Un arreglo posterior: la otra herramienta", "h2"),
+    P("La DCT no es la única manera de resumir la imagen. VCF tiene otras, como la <b>2D-DWT</b>, y se elige con la opción -T. "
+      "Nosotros usamos siempre la DCT, pero IPP tiene que funcionar también con las demás."),
+    dwt_image(),
+    futbol("Recuerda el truco del 128: se suma al entrar y se resta al salir. El profesor actualizó su 2D-DWT y cambió <b>el momento "
+           "en que vuelve a sumar el 128</b>. Nosotros leíamos el resultado un poco antes, cuando aún no estaba sumado, y lo "
+           "restábamos igual. Es como quitar 128 sin haberlo puesto antes: la imagen se quedaba casi negra.", "QUÉ PASABA"),
+    Spacer(1, 5),
+    table([["Con 2D-DWT, 8 frames y q = 48", "Error (RMSE)"],
+           ["Antes de la actualización del profesor", "18,6"],
+           ["Después de la actualización, sin arreglar", "103,7"],
+           ["Con el arreglo", "<b>18,7</b>"]], [CW - 50 * mm, 50 * mm]),
+    Spacer(1, 5),
+    ojo("Esto <b>no es una mejora: es una avería arreglada</b>. La imagen vuelve a salir como debía. Con la DCT nunca falló, así "
+        "que nuestros resultados de los pasos 2 y 3 no cambian. El cambio está en nuestro IPP.py; no se ha tocado nada del "
+        "profesor.", "NO TE CONFUNDAS"),
+    PageBreak(),
 ]
 
 # 8. Paso 3
@@ -891,7 +938,7 @@ story += [
       "donde dicen las flechas, y el residuo es solo lo que aún no cuadra."),
     futbol("«<b>La zona del 9 se ha movido 3 metros a la derecha</b>, y además el 9 ha levantado un brazo». La primera parte es "
            "la flecha; la segunda, el residuo. Mucho más corto que describir cómo queda cada hueco del campo.", "EN LA HISTORIA"),
-    PageBreak(),
+    Spacer(1, 6),
     P("Cómo se elige la flecha: el juego de los parecidos", "h2"),
     P("Se prueba el cuadro en cada sitio posible, hasta 8 píxeles en cada dirección: 289 pruebas. En cada una se restan los "
       "píxeles y se suman las diferencias, sin signo. Esa suma es la <b>SAD</b>, y <b>gana la más pequeña</b>. Con un cuadro de "
@@ -900,7 +947,7 @@ story += [
     futbol("Es buscar a un jugador en la foto anterior: miras por los alrededores de donde está ahora hasta dar con el que más "
            "se le parece. <b>Solo busca el narrador.</b> El amigo recibe la flecha ya hecha y mueve la ficha; por eso decodificar "
            "es mucho más rápido que codificar.", "EN LA HISTORIA"),
-    Spacer(1, 6),
+    PageBreak(),
 ]
 im = real_images()
 if im:
@@ -919,53 +966,64 @@ story += [
 ]
 
 # 9. Paso 4
-story += section(9, "Lo siguiente", "Paso 4: contar las flechas con menos palabras",
-                 "Las flechas ahorran mucho residuo, pero también hay que mandarlas, y ahora se mandan de la forma más torpe.")
+story += section(9, "Lo que hemos hecho", "Paso 4: contar las flechas con menos palabras",
+                 "La imagen no cambia ni un píxel. Lo que baja es la factura.")
 story += [
     P("El problema", "h2"),
-    P("Cada frame P lleva 396 flechas, y cada una se guarda con 2 bytes, pase lo que pase: <b>792 bytes por frame</b>, aunque "
-      "todas sean iguales. Cuando el residuo es grande casi no se nota. Pero con q alta, o con un compresor mejor, el residuo "
-      "encoge y las flechas no:"),
-    share_bars(),
-    P("Parte del fichero que ocupan las flechas. Medido con 32 frames (TIFF) y con los 300 (SCAAC).", "cap"),
-    P("La idea: los vecinos se mueven juntos", "h2"),
-    P("Si una zona del calendario baja, la de al lado también: es el mismo calendario. Lo hemos medido en nuestras flechas: "
-      "<b>la mitad (50 %) son idénticas a la de su izquierda, y el 90 % se diferencian en 1 píxel o menos</b>. Así que, en vez de "
-      "mandar cada flecha, se manda <b>en qué se diferencia de la de al lado</b>:"),
+    P("Cada frame P lleva 396 flechas, y en el paso 3 cada una se guardaba con 2 bytes, valiera lo que valiera: <b>792 bytes por "
+      "frame</b>. Con q alta el residuo encoge, pero las flechas no: con q = 128 eran <b>casi la mitad del fichero</b>."),
+    P("La idea: lo que más se repite, con la palabra más corta", "h2"),
+    P("Las zonas vecinas se mueven juntas, así que las flechas se repiten mucho. En nuestras medidas, <b>casi 8 de cada 10 son una "
+      "de estas tres</b>: (0, −1), (0, 0) o (1, 0). Gastar lo mismo en ellas que en una rara es tirar el dinero."),
     vectors_diagram(), Spacer(1, 6),
-    futbol("La defensa sube en línea. En vez de decir «el lateral, 1 metro a la derecha; el central, 1 metro a la derecha; el "
-           "otro central, 1 metro a la derecha...», dices «<b>el lateral, 1 metro a la derecha; los demás, igual</b>». Y para "
-           "«igual», que es lo que más vas a repetir, usas la palabra más corta que tengas.", "EN LA HISTORIA"),
-    PageBreak(),
-    P("Los pasos, uno a uno", "h2"),
-    table([["", "Codificador", "Decodificador"],
-           ["1", "Mira la flecha de la zona vecina, que ya está contada", "Mira la misma flecha vecina, que ya la tiene"],
-           ["2", "Resta: flecha − vecina = <b>diferencia</b>", "Lee la diferencia"],
-           ["3", "Comprime todas las diferencias juntas", "Suma: vecina + diferencia = <b>flecha</b>"]],
-          [10 * mm, (CW - 10 * mm) / 2, (CW - 10 * mm) / 2]),
+    P("De eso se encarga <b>SCAAC</b>, un compresor que ya traía VCF. Va aprendiendo cuáles salen más y, además, mira las vecinas "
+      "para adivinar la siguiente. No hemos programado ningún compresor: hemos reutilizado el suyo, y eso puntúa en la rúbrica."),
+    futbol("Acuerdas con tu amigo unas <b>abreviaturas</b>. Si casi toda la defensa hace lo mismo, para eso usas una sílaba, y "
+           "guardas las frases largas para el que hace algo raro. Los dos vais aprendiendo a la vez qué se repite, así que él "
+           "siempre entiende la abreviatura.", "EN LA HISTORIA"),
     Spacer(1, 6),
-    dato("¿Te suena? Es <b>el mismo truco del paso 2</b>: predecir, restar y guardar solo la diferencia. Allí la predicción era la "
-         "foto anterior; aquí es la flecha vecina. Con una ventaja: las flechas <b>no se redondean</b>, así que el amigo las "
-         "recupera exactas y la imagen no cambia nada. Solo baja la factura.", "LO MISMO, EN PEQUEÑO"),
+    P("La sorpresa: restar la vecina no compensa", "h2"),
+    P("La idea inicial era mandar solo la diferencia con la flecha de al lado, porque la mitad son idénticas. Se probó, y "
+      "<b>ocupa más</b>:"),
+    options_bars(),
+    P("Lo que ocupan las 11 880 flechas de 32 frames, con q = 32.", "cap"), Spacer(1, 4),
+    P("¿Por qué? Porque <b>SCAAC ya mira a las vecinas por su cuenta</b>: restarlas antes es hacer el trabajo dos veces. Y además "
+      "estorba, porque salen más valores distintos (unos 180 en vez de 120) y cada uno necesita su propia abreviatura."),
+    dato("Una idea que no funciona <b>también cuenta</b>: la rúbrica pide medir las técnicas, incluidas las que se descartan. Está en "
+         "el notebook, con sus números.", "PARA LA NOTA"),
+    PageBreak(),
+    P("¿Cada cuánto se mandan?", "h2"),
+    table([["Se comprimen juntas...", "Ocupan", "Qué pasa"],
+           ["Las de un solo frame", "5 900 bytes", "Pocas: no da tiempo a aprender qué se repite"],
+           ["<b>Las de un GOP (16 frames)</b>", "<b>3 900 bytes</b>", "<b>Elegido.</b> Aprende, y cada GOP se entiende solo"],
+           ["Las de todo el vídeo", "3 700 bytes", "Algo menos, pero hay que tenerlas todas antes de empezar"]],
+          [52 * mm, 32 * mm, CW - 84 * mm]),
     Spacer(1, 8),
-    grid([("Qué vamos a decidir", "Con qué vecina comparar: la de la izquierda, la de arriba o una mezcla de varias. Las "
-           "probaremos y nos quedaremos con la que menos ocupe.", BG),
-          ("Con qué se comprime", "Con un compresor que VCF ya tenga, como <b>SCAAC</b>. La rúbrica da 2 puntos por reutilizar y "
-           "penaliza volver a programar lo que ya existe.", GOLD_L),
-          ("Cómo sabremos que está bien", "La imagen tiene que salir <b>idéntica</b> a la del paso 3 y el fichero, más pequeño. Si "
-           "cambia un solo píxel, hay un error.", BG),
-          ("Qué esperamos", "Que se note sobre todo con q alta, donde las flechas pesan más. <b>Cuánto exactamente no lo sabemos "
-           "todavía</b>: se medirá con y sin el paso 4.", BG)]),
+    P("Qué hemos conseguido con el paso 4", "h2"),
+    before_after(),
+    P("El vídeo entero, 32 frames, con SCAAC. En dorado, lo que ocupan las flechas.", "cap"), Spacer(1, 4),
+    ojo("«La imagen es idéntica a la del paso 3» <b>no</b> quiere decir que no se gane nada. Quiere decir que se ve <b>igual</b> y "
+        "ocupa <b>menos</b>. Es como un ZIP: dentro está lo mismo, pero pesa menos. Si la imagen hubiera cambiado, habría un "
+        "error.", "¿ENTONCES NO SE GANA NADA?"),
+    Spacer(1, 6),
+    table([["Comprobación", "Resultado"],
+           ["Misma imagen que en el paso 3", "Idéntica byte a byte, con todas las q probadas"],
+           ["Flechas, con q = 32", "De 23 760 a 3 904 bytes: <b>6 veces menos</b>"],
+           ["¿Dónde se nota más?", "Con q alta: 1,6 % menos de fichero con q = 8, y <b>34 % menos con q = 128</b>"]],
+          [60 * mm, CW - 60 * mm]),
     Spacer(1, 8),
     P("Dónde estamos en la liga", "h2"),
-    P("La nota de eficiencia (3 puntos) sale de comparar IPP con <b>H.264</b>, el códec de vídeo profesional. Se mira cuántas "
-      "veces lo que gasta él necesitamos nosotros para verse igual. Con los 300 frames y las flechas aún sin comprimir:"),
+    P("La nota de eficiencia (3 puntos) sale de comparar IPP con <b>H.264</b>, el códec de vídeo profesional: cuántas veces lo que "
+      "gasta él necesitamos nosotros para vernos igual. Medido con los 300 frames:"),
     table([["Equipo", "Veces lo que gasta H.264", "Puntos"],
            ["Mejor ejemplo del profesor", "1,28", "3"],
-           ["<b>IPP hoy, con SCAAC</b>", "<b>3,30</b>", "<b>1,5</b>"],
+           ["<b>IPP hoy (paso 4, con SCAAC)</b>", "<b>3,02</b>", "<b>1,5</b>"],
+           ["IPP en el paso 3, con SCAAC", "3,30", "1,5"],
            ["Ejemplo sencillo del profesor", "5,15", "1"],
-           ["IPP hoy, con TIFF", "5,26", "1"]],
+           ["IPP en el paso 3, con TIFF", "5,26", "1"]],
           [72 * mm, 60 * mm, CW - 132 * mm]),
+    Spacer(1, 4),
+    P("Los 2 puntos están en 3,00: <b>nos hemos quedado a un paso</b>. De eso se ocupa el paso 5."),
     PageBreak(),
 ]
 
@@ -1021,6 +1079,7 @@ gl = [["Término", "Qué es", "En la historia"],
       ["Vector de movimiento", "De dónde viene cada cuadro", "La flecha de la pizarra"],
       ["-M y -S", "Tamaño del cuadro y hasta dónde se busca", "Tamaño de la zona y distancia a la que miras"],
       ["SAD", "Suma de diferencias entre dos cuadros", "Cuánto se parecen dos jugadores"],
+      ["SCAAC", "Compresor de VCF que aprende qué se repite", "Las abreviaturas que acuerdas con tu amigo"],
       ["DCT", "Resume cada bloque de 8 × 8", "«Todo el equipo ha avanzado»"],
       ["q", "Cuánto se redondea", "«9,70 metros» o «un poco»"],
       ["BPP / RMSE", "Lo que ocupa / lo que falla", "La factura / las fichas mal puestas"],
@@ -1032,12 +1091,13 @@ story += [KeepTogether([P("Ponte a prueba", "h2"),
            ["¿Por qué el decodificador no busca las flechas?", "Porque le llegan hechas en el fichero. Solo copia trozos"],
            ["Con un vídeo quieto, ¿ayuda el paso 3?", "No: todas las flechas serían (0, 0) y ya bastaba con el paso 2"],
            ["¿Dónde se pierde calidad?", "Solo al cuantizar, o sea, al redondear con q"],
-           ["¿El paso 4 cambia la imagen?", "No. Las flechas se recuperan exactas; solo ocupan menos"]],
+           ["¿El paso 4 cambia la imagen?", "No. Las flechas se recuperan exactas; solo ocupan menos"],
+           ["¿Por qué no se resta la flecha vecina?", "Porque SCAAC ya se fija en las vecinas. Restando ocupa más"]],
           [76 * mm, CW - 76 * mm])]), Spacer(1, 8),
           KeepTogether([boxed([P("PARA EL PROFESOR, EN UNA FRASE", "callh"), Spacer(1, 3),
                  P("«III comprime cada frame por separado. IPP predice cada frame P a partir del anterior reconstruido, siguiendo el "
-                   "movimiento por bloques, y solo comprime la diferencia con los mismos códecs 2D de VCF. Con q = 32 ocupa un "
-                   "42 % menos que III con algo menos de error, y lo siguiente es comprimir los vectores.»", "quote")], GOLD_L, GOLD)])]
+                   "movimiento por bloques, y solo comprime la diferencia con los mismos códecs 2D de VCF. Los vectores "
+                   "se comprimen con SCAAC. Con 300 frames, IPP gasta 3,02 veces lo que H.264; lo siguiente es la optimización RD.»", "quote")], GOLD_L, GOLD)])]
 
 doc = BaseDocTemplate(OUT, pagesize=A4, leftMargin=M, rightMargin=M, topMargin=15 * mm, bottomMargin=18 * mm,
                       title="IPP explicado como un partido", author="Pablo Jesús Galera Martínez")
