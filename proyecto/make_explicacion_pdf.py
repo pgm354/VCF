@@ -1,6 +1,6 @@
 """Genera proyecto/Explicacion_proyecto.pdf: el proyecto IPP explicado con una historia de fútbol.
 
-Uso (desde VCF, en Windows por las fuentes Segoe UI):
+Uso (desde VCF; en Linux, sin las fuentes Segoe UI, usa Open Sans y Symbola: paquetes fonts-open-sans y fonts-symbola):
     python proyecto/make_explicacion_pdf.py proyecto/Explicacion_proyecto.pdf
 Las figuras con frames reales salen de los ficheros que deja en /tmp notebooks/IPP_pgm354.ipynb; si no existen, se omiten.
 """
@@ -28,10 +28,12 @@ from reportlab.platypus import (BaseDocTemplate, Frame, Image, KeepTogether, Nex
 
 OUT = sys.argv[1]
 
-F = "C:/Windows/Fonts/"
-for name, file in (("UI", "segoeui"), ("UI-B", "segoeuib"), ("UI-I", "segoeuii"), ("UI-L", "segoeuil"),
-                   ("UI-SB", "seguisb"), ("UI-BL", "seguibl"), ("SYM", "seguisym")):
-    pdfmetrics.registerFont(TTFont(name, F + file + ".ttf"))
+F, L = "C:/Windows/Fonts/", "/usr/share/fonts/truetype/open-sans/OpenSans-"
+for name, file, linux in (("UI", "segoeui", L + "Regular"), ("UI-B", "segoeuib", L + "Bold"), ("UI-I", "segoeuii", L + "Italic"),
+                          ("UI-L", "segoeuil", L + "Light"), ("UI-SB", "seguisb", L + "Semibold"), ("UI-BL", "seguibl", L + "ExtraBold"),
+                          ("SYM", "seguisym", "/usr/share/fonts/truetype/ancient-scripts/Symbola_hint")):
+    font = F + file + ".ttf"
+    pdfmetrics.registerFont(TTFont(name, font if os.path.isfile(font) else linux + ".ttf"))
 registerFontFamily("UI", normal="UI", bold="UI-B", italic="UI-I", boldItalic="UI-B")
 
 # ---------- Colores ----------
@@ -79,7 +81,7 @@ S = {
 
 
 def P(text, style="body"):
-    return Paragraph(text, S[style])
+    return Paragraph(text.replace("→", '<font name="SYM">→</font>'), S[style])
 
 
 def bullets(items, style="bullet"):
@@ -307,11 +309,11 @@ def progress():
              "Optimización\nJ = R + λD", "Mejoras\n(opcional)", "Evaluación\ny memoria"]
     step = dw / 8
     d.add(Line(step / 2, 44, dw - step / 2, 44, strokeColor=LINE, strokeWidth=3))
-    d.add(Line(step / 2, 44, step * 4.5, 44, strokeColor=GRASS, strokeWidth=3))
+    d.add(Line(step / 2, 44, step * 5.5, 44, strokeColor=GRASS, strokeWidth=3))
     for i, n in enumerate(names):
         cx = step * i + step / 2
-        done = i <= 4
-        col = GRASS if done else (GOLD if i == 5 else colors.HexColor("#AAB4BF"))
+        done = i <= 5
+        col = GRASS if done else (GOLD if i == 6 else colors.HexColor("#AAB4BF"))
         d.add(Circle(cx, 44, 12, fillColor=col, strokeColor=WHITE, strokeWidth=2))
         d.add(String(cx, 40, "\u2713" if done else str(i), fontName="SYM" if done else "UI-B", fontSize=11,
                      fillColor=WHITE, textAnchor="middle"))
@@ -637,6 +639,37 @@ def dwt_image():
     return t
 
 
+def modes_image():
+    """Mapa de modos (lo genera la sección 5 del notebook): verde = skip, dorado = intra."""
+    im = PILImage.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "mapa_modos.jpg"))
+    w = (CW - 12) / 3
+    cells = []
+    for k in range(3):
+        buf = io.BytesIO()
+        im.crop((704 * k, 0, 704 * k + 704, 576)).save(buf, "JPEG", quality=88)
+        buf.seek(0)
+        cells.append(Image(buf, width=w, height=w * 288 / 352))
+    caps = ("q = 32: casi todo se retoca", "q = 64: casi todo se deja como está", "Aparece un cartel: se pinta de cero")
+    t = Table([cells, [P(c, "cap") for c in caps]], colWidths=[w + 6] * 3)
+    t.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "CENTER"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+    return t
+
+
+def league_bars():
+    """Veces la tasa de H.264 al añadir cada idea del paso 5 (300 frames, SCAAC)."""
+    dw, dh = CW, 118
+    d = Drawing(dw, dh)
+    x0, w, top = 178, dw - 178 - 40, 3.02
+    rows = (("Paso 4", 3.02, colors.HexColor("#AAB4BF")), ("+ flechas con precio", 3.00, GOLD),
+            ("+ mejor foto de partida", 2.82, GOLD), ("+ dejar zonas o pintarlas de cero", 2.73, GRASS))
+    for i, (name, v, col) in enumerate(rows):
+        y = 92 - i * 27
+        label(d, 0, y + 5.5, name, "UI-B" if i == 3 else "UI-SB", 8.4, anchor="start")
+        d.add(Rect(x0, y, w * v / top, 18, rx=3, ry=3, fillColor=col, strokeColor=None))
+        label(d, x0 + w * v / top + 6, y + 5.5, f"{v:.2f}".replace(".", ","), "UI-B", 8.8, anchor="start")
+    return d
+
+
 # ---------- Páginas ----------
 def on_cover(c, doc):
     c.saveState()
@@ -669,15 +702,15 @@ def on_cover(c, doc):
     c.setFont("UI-L", 13)
     c.setFillColor(colors.HexColor("#CFEBD8"))
     c.drawString(34 * mm, H / 2 + 11 * mm, "Una sola historia, la de un partido contado por teléfono,")
-    c.drawString(34 * mm, H / 2 + 4 * mm, "para entender todo lo hecho hasta el paso 4.")
+    c.drawString(34 * mm, H / 2 + 4 * mm, "para entender todo lo hecho hasta el paso 5.")
     # marcador
     c.setFillColor(WHITE)
     c.roundRect(34 * mm, H / 2 - 30 * mm, 112 * mm, 24 * mm, 3 * mm, stroke=0, fill=1)
     c.setFillColor(NAVY)
     c.setFont("UI-SB", 8.5)
-    c.drawString(39 * mm, H / 2 - 13 * mm, "MARCADOR A 27/12/2026")
+    c.drawString(39 * mm, H / 2 - 13 * mm, "MARCADOR A 02/01/2027")
     c.setFont("UI-BL", 15)
-    c.drawString(39 * mm, H / 2 - 24 * mm, "Hechos: pasos 0 a 4   ·   Siguiente: 5")
+    c.drawString(39 * mm, H / 2 - 24 * mm, "Hechos: pasos 0 a 5   ·   Siguiente: 6")
     c.setFillColor(colors.HexColor("#CFEBD8"))
     c.setFont("UI", 9.5)
     c.drawString(34 * mm, H / 2 - 44 * mm, "Pablo Jesús Galera Martínez · Máster en Ingeniería Informática · UAL")
@@ -1017,27 +1050,105 @@ story += [
       "gasta él necesitamos nosotros para vernos igual. Medido con los 300 frames:"),
     table([["Equipo", "Veces lo que gasta H.264", "Puntos"],
            ["Mejor ejemplo del profesor", "1,28", "3"],
-           ["<b>IPP hoy (paso 4, con SCAAC)</b>", "<b>3,02</b>", "<b>1,5</b>"],
+           ["<b>IPP en el paso 4, con SCAAC</b>", "<b>3,02</b>", "<b>1,5</b>"],
            ["IPP en el paso 3, con SCAAC", "3,30", "1,5"],
            ["Ejemplo sencillo del profesor", "5,15", "1"],
            ["IPP en el paso 3, con TIFF", "5,26", "1"]],
           [72 * mm, 60 * mm, CW - 132 * mm]),
     Spacer(1, 4),
-    P("Los 2 puntos están en 3,00: <b>nos hemos quedado a un paso</b>. De eso se ocupa el paso 5."),
+    P("Los 2 puntos están en 3,00: <b>nos quedamos a un paso</b>. De eso se ocupa el paso 5."),
     PageBreak(),
 ]
 
-# 10. Pasos 5 a 7 (sin cambios)
-story += section(10, "Más adelante", "Los pasos 5 a 7",
+# 10. Paso 5
+story += section(10, "Lo que hemos hecho", "Paso 5: pensar si compensa",
+                 "Hasta ahora el narrador buscaba la frase más exacta, costara lo que costara. Ahora también mira el precio.")
+story += [
+    P("La regla: fallo + precio", "h2"),
+    P("Para cada decisión se pone una nota a cada opción y <b>gana la más baja</b>:"),
+    boxed([P("nota = lo que falla + precio × lo que cuesta decirlo", "cardt")], GOLD_L, GOLD), Spacer(1, 6),
+    P("Un caso real: una zona del papel blanco del calendario (frame 10, q = 32). Como todo es blanco, casi cualquier flecha vale:"),
+    table([["Flecha", "Lo que falla", "Lo que cuesta", "Nota (precio = 15,5)"],
+           ["(0, 8), rara", "<b>467</b>", "17,5 bits", "467 + 15,5 × 17,5 = <b>738</b>"],
+           ["<b>(0, 0), de las habituales</b>", "550", "<b>1,6 bits</b>", "550 + 15,5 × 1,6 = <b>575</b>. Gana esta"]],
+          [50 * mm, 28 * mm, 30 * mm, CW - 108 * mm]),
+    P("Son cuentas que hace el narrador para decidir: la nota no se guarda en el fichero.", "cap"), Spacer(1, 4),
+    dato("El precio no es un número inventado: sale de <b>nuestra propia curva</b>. Mirándola se ve cuánto error se quita con cada "
+         "bit de más. Con q alta ya aceptamos más error, así que cada bit tiene que aprovecharse más: el precio sube.",
+         "¿DE DÓNDE SALE EL PRECIO?"),
+    P("Las cuatro decisiones", "h2"),
+    grid([("1. Flechas con precio", "Entre dos flechas que aciertan casi igual, la habitual. Adiós a las flechas locas del papel blanco. "
+           "<b>«Como los demás», mejor que una frase rara.</b>", GRASS_L),
+          ("2. Mejor foto de partida", "El frame I se guarda con más calidad (la mitad de q). Gasta más, pero los 15 P siguientes salen de él. "
+           "<b>Describe bien la alineación al principio y luego corregirás menos.</b>", GRASS_L),
+          ("3. Dejarlo como está (<i>skip</i>)", "Si retocar una zona cuesta más de lo que mejora, no se retoca. "
+           "<b>«El lateral, medio metro más atrás»: no merece la llamada.</b>", GRASS_L),
+          ("4. Pintarlo de cero (<i>intra</i>)", "Si algo acaba de aparecer, no se parece a nada de antes: se describe desde cero. Si le pasa a "
+           "más de media pizarra, es otra escena y va un frame I. <b>Cambio de cámara: se borra la pizarra.</b>", GRASS_L)]),
+    PageBreak(),
+    P("Qué decide en cada zona", "h2"),
+    modes_image(),
+    P("En verde, las zonas que se dejan como están. En dorado, las que se pintan de cero.", "cap"), Spacer(1, 4),
+    P("Con q = 64, en el primer frame P el narrador prepara las dos versiones y las compara de verdad:"),
+    table([["Versión", "Zonas sin retocar", "Ocupa", "Error"],
+           ["Retocándolo todo", "125 de 396", "1 726 bytes", "18,22"],
+           ["<b>Dejando lo que no compensa</b>", "365 de 396", "<b>706 bytes</b>", "19,76"]],
+          [62 * mm, 40 * mm, 36 * mm, CW - 138 * mm]),
+    P("Menos de la mitad de palabras por un poco más de error: compensa, y se queda la segunda.", "cap"), Spacer(1, 4),
+    P("Cuando cambia la escena", "h2"),
+    P("<i>mobile</i> no tiene cambios de plano, así que fabricamos uno: a mitad del vídeo, la imagen se pone boca abajo y en negativo. "
+      "IPP lo detecta solo:"),
+    table([["8 frames, q = 8", "Tipos de frame", "Ocupa", "Error justo tras el cambio"],
+           ["Sin detectarlo", "IPPP<b>P</b>PPP", "371 KB", "11,48"],
+           ["<b>Detectándolo</b>", "IPPP<b>I</b>PPP", "345 KB", "<b>5,23</b>"]],
+          [42 * mm, 40 * mm, 34 * mm, CW - 116 * mm]), Spacer(1, 6),
+    dato("Esto arregla una limitación que arrastrábamos desde el paso 2: con q pequeña, un cambio de plano podía estropear un "
+         "frame.", "UNA DEUDA PAGADA"),
+    P("La sorpresa: el <i>skip</i> solo no sirve, en equipo sí", "h2"),
+    P("El profesor avisó de que a él el <i>skip</i> no le compensó, y probado solo nos pasa lo mismo. Pero si la foto de partida es "
+      "buena, sí ayuda: hay menos que retocar. Ahorro para verse igual que el paso 4, con 32 frames:"),
+    table([["Qué se activa", "Ahorro"],
+           ["Flechas con precio", "1,0 %"],
+           ["Flechas con precio + <i>skip</i>", "0,8 %"],
+           ["Flechas con precio + mejor foto de partida", "7,8 %"],
+           ["<b>Flechas con precio + mejor foto + <i>skip</i></b>", "<b>10,3 %</b>"]],
+          [110 * mm, CW - 110 * mm]),
+    PageBreak(),
+    P("Qué hemos conseguido con el paso 5", "h2"),
+    P("Cuántas veces gastamos lo que H.264 para vernos igual, al añadir cada idea. Medido con los 300 frames:"),
+    league_bars(), Spacer(1, 4),
+    table([["Equipo", "Veces lo que gasta H.264", "Puntos"],
+           ["Mejor ejemplo del profesor", "1,28", "3"],
+           ["<b>IPP hoy (paso 5)</b>", "<b>2,73</b>", "<b>2</b>"],
+           ["IPP en el paso 4", "3,02", "1,5"],
+           ["Ejemplo sencillo del profesor", "5,15", "1"]],
+          [72 * mm, 60 * mm, CW - 132 * mm]),
+    Spacer(1, 4),
+    P("Hemos pasado la línea de 3,00: <b>2 puntos en vez de 1,5</b>. Los 2,5 están en 2,00."), Spacer(1, 4),
+    ojo("En el paso 4 la imagen no cambiaba. <b>En el paso 5 sí cambia</b>, y con la misma q el fichero puede salir más grande o más "
+        "pequeño. Por eso no se comparan dos pruebas con la misma q, sino las curvas: cuánto ocupa cada uno <b>para verse "
+        "igual</b>.", "OJO AL COMPARAR"),
+    Spacer(1, 6),
+    table([["300 frames", "Paso 4", "Paso 5", "Qué ha pasado"],
+           ["q = 32", "2 898 KB, error 14,43", "3 113 KB, error 13,65", "Ocupa más, pero se ve mejor"],
+           ["q = 64", "970 KB, error 22,05", "813 KB, error 21,54", "<b>Ocupa menos y se ve mejor</b>"],
+           ["q = 128", "313 KB, error 31,92", "280 KB, error 29,16", "<b>Ocupa menos y se ve mejor</b>"]],
+          [24 * mm, 46 * mm, 46 * mm, CW - 116 * mm]),
+    Spacer(1, 8),
+    table([["Comprobación", "Resultado"],
+           ["Con todo apagado", "Idéntico al paso 4, byte a byte: no hemos roto nada"],
+           ["Copia de la pizarra", "30 de 30 iguales: narrador y amigo siguen viendo lo mismo"],
+           ["Solo frames I (-G 1)", "Idéntico a III"],
+           ["¿Qué hace el amigo de más?", "Nada: las decisiones las toma el narrador. A cambio, el narrador tarda algo más del doble"]],
+          [60 * mm, CW - 60 * mm]),
+    PageBreak(),
+]
+
+# 11. Pasos 6 y 7
+story += section(11, "Más adelante", "Los pasos 6 y 7",
                  "Solo un resumen. Los explicaremos con este mismo detalle cuando lleguemos.")
 story += [progress(), Spacer(1, 6)]
 future = [
-    ("5", "Optimización tasa-distorsión",
-     "Para cada bloque se elige el modo con menor J = R + λ·D: <b>skip</b> (copiar sin más), <b>inter</b> (vector + "
-     "residuo) o <b>intra</b> (sin predicción). Si cambia la escena, el frame pasa a ser I.",
-     "El entrenador decide <b>zona a zona</b>: dejarla como está (skip, el fondo quieto), ajustarla (inter) o rehacerla "
-     "(intra, algo que acaba de aparecer). Un cambio de cámara en la retransmisión pide <b>saque de centro</b>.",
-     "Mapa de modos de cada frame y curva RD mejor que la del paso 4."),
     ("6", "Mejoras (opcional)",
      "Vectores con precisión de medio píxel, búsquedas rápidas, OBMC (bloques solapados) o bloques de tamaño variable.",
      "Un <b>VAR más preciso</b> (medio píxel), un <b>ojeador</b> que mira primero donde suele estar el jugador "
@@ -1063,11 +1174,10 @@ for num, title, what, ball, check in future:
                            ("LEFTPADDING", (0, 0), (0, 0), 0), ("ROUNDEDCORNERS", [6, 6, 6, 6])]))
     story += [KeepTogether([t, Spacer(1, 7)])]
 
-# 11. Chuleta
+# 12. Chuleta
 story += [PageBreak()]
-story += section(11, "Chuleta", "Todo en una página", "Para repasar antes de hablar con el profesor.")
+story += section(12, "Chuleta", "Todo en una página", "Para repasar antes de hablar con el profesor.")
 gl = [["Término", "Qué es", "En la historia"],
-      ["Frame", "Una imagen del vídeo", "El campo en un instante"],
       ["Códec", "Codificador y decodificador", "Narrador y amigo"],
       ["Frame I", "Se guarda entero", "Describir todo el campo"],
       ["Frame P", "Se guardan los cambios", "«Todo igual, pero...»"],
@@ -1077,27 +1187,30 @@ gl = [["Término", "Qué es", "En la historia"],
       ["Reconstruido", "Predicción más residuo descomprimido", "La pizarra después de la llamada"],
       ["Bucle cerrado", "Predecir con el reconstruido", "Llevar una copia de la pizarra del amigo"],
       ["Vector de movimiento", "De dónde viene cada cuadro", "La flecha de la pizarra"],
-      ["-M y -S", "Tamaño del cuadro y hasta dónde se busca", "Tamaño de la zona y distancia a la que miras"],
+      ["-M y -S", "Tamaño del cuadro y alcance al buscar", "Tamaño de la zona y distancia a la que miras"],
       ["SAD", "Suma de diferencias entre dos cuadros", "Cuánto se parecen dos jugadores"],
-      ["SCAAC", "Compresor de VCF que aprende qué se repite", "Las abreviaturas que acuerdas con tu amigo"],
+      ["SCAAC", "Compresor que aprende qué se repite", "Las abreviaturas que acuerdas con tu amigo"],
       ["DCT", "Resume cada bloque de 8 × 8", "«Todo el equipo ha avanzado»"],
       ["q", "Cuánto se redondea", "«9,70 metros» o «un poco»"],
       ["BPP / RMSE", "Lo que ocupa / lo que falla", "La factura / las fichas mal puestas"],
+      ["J = R + λ·D", "Nota que junta lo que ocupa y lo que falla", "¿Merece la pena decirlo?"],
+      ["Inter / skip / intra", "Retocar, dejar igual o hacer de nuevo", "Corregir la ficha, no tocarla o pintar de cero"],
       ["Manifest", "Fichero con los datos de la codificación", "La ficha del partido: tamaño, frames, tipos..."]]
 story += [table(gl, [38 * mm, 66 * mm, CW - 104 * mm]), Spacer(1, 8)]
 story += [KeepTogether([P("Ponte a prueba", "h2"),
     table([["Pregunta", "Respuesta"],
-           ["¿Por qué el papel del calendario sale gris liso en el residuo?", "Blanco menos blanco da 0, y el 0 se dibuja en gris (128)"],
+           ["¿Por qué el papel sale gris en el residuo?", "Blanco menos blanco da 0, y el 0 se dibuja en gris (128)"],
            ["¿Por qué el decodificador no busca las flechas?", "Porque le llegan hechas en el fichero. Solo copia trozos"],
            ["Con un vídeo quieto, ¿ayuda el paso 3?", "No: todas las flechas serían (0, 0) y ya bastaba con el paso 2"],
            ["¿Dónde se pierde calidad?", "Solo al cuantizar, o sea, al redondear con q"],
            ["¿El paso 4 cambia la imagen?", "No. Las flechas se recuperan exactas; solo ocupan menos"],
-           ["¿Por qué no se resta la flecha vecina?", "Porque SCAAC ya se fija en las vecinas. Restando ocupa más"]],
+           ["¿Por qué no se resta la flecha vecina?", "Porque SCAAC ya se fija en las vecinas. Restando ocupa más"],
+           ["¿Por qué mejorar los frames I, si gastan más?", "Porque los 15 P siguientes salen de ellos"]],
           [76 * mm, CW - 76 * mm])]), Spacer(1, 8),
           KeepTogether([boxed([P("PARA EL PROFESOR, EN UNA FRASE", "callh"), Spacer(1, 3),
-                 P("«III comprime cada frame por separado. IPP predice cada frame P a partir del anterior reconstruido, siguiendo el "
-                   "movimiento por bloques, y solo comprime la diferencia con los mismos códecs 2D de VCF. Los vectores "
-                   "se comprimen con SCAAC. Con 300 frames, IPP gasta 3,02 veces lo que H.264; lo siguiente es la optimización RD.»", "quote")], GOLD_L, GOLD)])]
+                 P("«III comprime cada frame por separado. IPP predice cada frame P a partir del anterior, siguiendo el movimiento, y solo "
+                   "comprime la diferencia, con los códecs de VCF. Cada decisión mira lo que ocupa y lo que falla. Con 300 frames gasta 2,73 "
+                   "veces lo que H.264.»", "quote")], GOLD_L, GOLD)])]
 
 doc = BaseDocTemplate(OUT, pagesize=A4, leftMargin=M, rightMargin=M, topMargin=15 * mm, bottomMargin=18 * mm,
                       title="IPP explicado como un partido", author="Pablo Jesús Galera Martínez")

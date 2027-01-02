@@ -402,3 +402,35 @@ Formato de cada entrada: fecha · hecho · decisiones · problemas · dudas · s
 
 **Siguiente paso**
 - Paso 5, cuando Pablo lo pida. Repasar antes con él el paso 4.
+
+---
+
+## 2027-01-02 · Paso 5: optimización tasa-distorsión
+
+**Hecho**
+- `IPP.py` decide mirando lo que ocupa y lo que falla: coste `SSE + R·q²·bits`. Sección 5 del notebook.
+- Vectores con coste, frames I con más calidad, bloques *skip* e *intra*, y frame I en los cambios de plano.
+- Opciones nuevas: `-R` (0,7), `-I` (0,5) y `-K` (`both`). Con `-R 0 -I 1 -K none` es idéntico al paso 4.
+- PDF explicativo actualizado con el paso 5. Su script ya funciona también en Linux.
+
+**Decisiones**
+- `R = 0,7` no es un ajuste a ojo: es la pendiente medida de la curva RD, dividida entre `q²`.
+- *Intra* no necesita un fichero de modos: usa un vector imposible. *Skip* no necesita avisar al decodificador.
+- El *skip* se acepta por frame solo si el coste real, medido tras codificar, baja.
+
+**Resultados**
+- 300 frames, *payload*, SCAAC: de 3,02 a 2,73 veces H.264 (de 1,5 a 2 puntos). Una a una: vectores con coste 3,00;
+  frames I mejores 2,82; *skip* e *intra* 2,73.
+- El *skip* solo empeora un poco (−0,75 % frente a −1,03 % sin él); con frames I mejores ahorra (de −7,8 % a −10,3 %).
+- *Intra* es neutro en *mobile*. En un cambio de plano fabricado evita que se estropee el frame con `q` pequeño.
+
+**Validación**
+- Todo apagado = paso 4, `-G 1` = III, `-S 0` = paso 2 (byte a byte), bucle cerrado, estática, cambio de plano y objeto que
+  aparece. Con todo apagado, también es idéntico al paso 4 con 2D-DWT, 2D-MDCT y 2D-KLT. Notebook ejecutado entero en Linux.
+- Sin probar: Windows, Colab y 2D-LBT.
+
+**Problemas**
+- El codificador tarda algo más del doble, porque prueba dos versiones de cada frame P. El decodificador, lo mismo.
+
+**Siguiente paso**
+- Paso 6 (opcional), cuando Pablo lo pida. Para 2,5 puntos hay que bajar de 2 veces H.264.

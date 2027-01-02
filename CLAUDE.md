@@ -28,7 +28,8 @@ Informática, UAL). Fork `pgm354/VCF` del repositorio de la asignatura `Sistemas
   `proyecto/Explicacion_proyecto.pdf`, generado con `proyecto/make_explicacion_pdf.py` (necesita `reportlab`;
   usa los frames de `/tmp` si existen). Actualizarlo cuando avancen los pasos, si Pablo lo pide.
   Usa una sola historia (el narrador = codificador, el amigo con una pizarra = decodificador, la llamada = fichero);
-  explica los pasos 0 a 4, y los 5 a 7 están solo resumidos. `proyecto/fallo_2D-DWT.jpg` es una de sus figuras.
+  explica los pasos 0 a 5, y el 6 y el 7 están solo resumidos. `fallo_2D-DWT.jpg` y `mapa_modos.jpg` son figuras suyas.
+  También se genera en Linux (con las fuentes Open Sans y Symbola).
 - **Cómo explicarle las cosas a Pablo**: sin tecnicismos, con esa historia y con ejemplos de números reales
   (calculados con VCF, no inventados), diciendo en cada número si es lo guardado o solo una medida.
 - Se avanza **paso a paso**: Pablo quiere entender cada paso y enseñárselo al profesor, no recibirlo todo hecho.
@@ -73,7 +74,7 @@ Texto completo en `docs/rubrica_IPP.md` (leerlo antes de diseñar un paso). Si c
   (en Windows `/tmp` es `C:\tmp`).
 - Parámetros: los de III más los nuevos (README: `IPP [N,G,M,S,...]`). Las letras cortas no pueden chocar con
   las de los módulos 2D. Usadas: `B D H L N T a b c d e f g i j l m n o p q r s t w x` (y `-h`), más
-  `G M S` de IPP. Libres: `A C E F I J K O P Q R U V W X Y Z k u v y z`. El viejo `IPP_DCT.ipynb` del profesor usaba
+  `G M S R I K` de IPP. Libres: `A C E F J O P Q U V W X Y Z k u v y z`. El viejo `IPP_DCT.ipynb` del profesor usaba
   `-G -M -S -R`.
 - Residuos con signo (paso 2): le da igual la interfaz en memoria o la imagen de 16 bits con offset; mejor la
   que ahorre memoria, o probar las dos.
@@ -103,9 +104,18 @@ Texto completo en `docs/rubrica_IPP.md` (leerlo antes de diseñar un paso). Si c
   Revisado en el PC (Windows) el 2026-12-27: mismos resultados, incluidos los 3,02.
 - Corregido a la vez un fallo con `-T 2D-DWT`: funcionaba (RMSE 18,6), se rompió al fusionar la versión nueva del profesor
   (`-j single`; 103,7) y ahora da 18,7. Con la 2D-DCT nunca falló. Sin probar: `-T 2D-LBT` (necesita `torch`).
-- **Siguiente: paso 5** (RD): *skip*, elección de vectores y modos con `J = R + λ·D`, frames I en cambios de plano.
+- **Paso 5 hecho** (2027-01-02, en la nube): el codificador minimiza `SSE + R·q²·bits` (`-R` 0,7, medido como pendiente de la
+  curva). Vectores con coste (`λ_mv = q·sqrt(R/3)`), frames I con paso `-I` (0,5) × `q`, nunca menor que 8 (solo con
+  `-a deadzone`; con `-G 1`, igual que III), y modos de bloque `-K` (`none|intra|skip|both`, por defecto `both`).
+  *Intra* = vector marcador (−S−1, −S−1) y predicción 128; más del 50 % de bloques *intra* → frame I y GOP nuevo. *Skip* =
+  residuo a 0, solo si baja el coste real del frame. El manifest añade `I_QSS_ratio`. **`-R 0 -I 1 -K none` = paso 4.**
+  **300 frames: de 3,02 a 2,73 veces H.264** (2 puntos; los 2,5 están en 2). Una a una: vectores 3,00; frames I 2,82; todo 2,73.
+  El *skip* solo no compensa; con frames I mejores, sí. El codificador tarda algo más del doble. Sin revisar en Windows.
+  Con `-S 0` no hay *intra* ni detección de cambios de plano.
+- **Siguiente: paso 6** (opcional), cuando Pablo lo pida: vectores de medio píxel, etc.
 - En el notebook, cada sección conserva el principio de `IPP.py` y reescribe el resto: la 2 desde `class CoDec`, la
-  3 desde `class CoDec(EVC.CoDec)` y la 4 desde `MV_SUFFIX =`. El notebook completo tarda unos 6 minutos.
+  3 desde `class CoDec(EVC.CoDec)`, la 4 desde `MV_SUFFIX =` y la 5 desde `def estimate_motion`. El notebook completo tarda
+  unos 20 minutos.
 - IPP se basa en III "pero no lo llamamos": `IPP.py` no debe importar ni llamar a `III.py`.
 - Las celdas de la memoria dependen de las anteriores: ejecutar en orden desde arriba (Run All).
 
